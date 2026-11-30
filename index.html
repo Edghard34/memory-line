@@ -105,18 +105,19 @@ function segment(parent,a,b,r,mat){
 function orb(parent,pos,scale,mat){
  const m=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),mat);m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m;
 }
-const sleeveMat=new THREE.MeshStandardMaterial({color:0x4b5140,roughness:1});
-const handMat=new THREE.MeshStandardMaterial({color:0x96775e,roughness:1});
-segment(prop,[-.88,-1.10,-.42],[.12,-.76,-.98],.14,sleeveMat);
-segment(prop,[.99,-1.08,-.39],[.40,-.77,-.98],.14,sleeveMat);
-orb(prop,[.22,-.72,-1.00],[.13,.10,.12],handMat);
-orb(prop,[.34,-.82,-1.02],[.13,.10,.12],handMat);
-for(let i=0;i<3;i++){
- orb(prop,[.20+i*.045,-.77,-1.08],[.075,.045,.08],handMat);
- orb(prop,[.30+i*.045,-.87,-1.10],[.075,.045,.08],handMat);
-}
+// Mãos, antebraços e espada compartilham o mesmo pivô de animação.
 const swordPivot=new THREE.Group();prop.add(swordPivot);
 swordPivot.position.set(.30,-.72,-1.02);
+const sleeveMat=new THREE.MeshStandardMaterial({color:0x4b5140,roughness:1});
+const handMat=new THREE.MeshStandardMaterial({color:0x96775e,roughness:1});
+segment(swordPivot,[-1.18,-.38,.60],[-.18,-.04,.04],.14,sleeveMat);
+segment(swordPivot,[.69,-.36,.63],[.10,-.05,.04],.14,sleeveMat);
+orb(swordPivot,[-.08,0,.02],[.13,.10,.12],handMat);
+orb(swordPivot,[.04,-.10,0],[.13,.10,.12],handMat);
+for(let i=0;i<3;i++){
+ orb(swordPivot,[-.10+i*.045,-.05,-.06],[.075,.045,.08],handMat);
+ orb(swordPivot,[i*.045,-.15,-.08],[.075,.045,.08],handMat);
+}
 const gripMat=new THREE.MeshStandardMaterial({color:0x3b3027,roughness:1});
 const guardMat=new THREE.MeshStandardMaterial({color:0x8a7650,metalness:.25,roughness:.65});
 const grip=new THREE.Mesh(new THREE.CylinderGeometry(.043,.05,.24,7),gripMat);grip.position.y=-.14;swordPivot.add(grip);
@@ -170,9 +171,14 @@ function frame(){
  px=THREE.MathUtils.clamp(px,-.48,.48);pz=THREE.MathUtils.clamp(pz,-9.7,9.7);
  camera.position.set(px,1.58,pz);camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;
  if(swinging){
-  const t=(performance.now()-swingStart)/390;
-  if(t>=1){swinging=false;swordPivot.rotation.set(0,0,-.08);swordPivot.position.set(.30,-.72,-1.02);slash.visible=false}
-  else{const wave=Math.sin(Math.PI*t);swordPivot.rotation.z=-.08+wave*1.12;swordPivot.position.set(.30+wave*.09,-.72+wave*.04,-1.02-wave*.16);slash.visible=t>.08&&t<.88;slash.material.opacity=wave*.75;slash.rotation.z=-1.25+t*2.5}
+  const t=(performance.now()-swingStart)/520;
+  if(t>=1){swinging=false;swordPivot.rotation.set(0,0,-.08);swordPivot.position.set(.30,-.72,-1.02);slash.visible=false;slash.material.opacity=0}
+  else{
+   const wave=Math.sin(Math.PI*t);
+   swordPivot.rotation.set(.12*wave,0,-.08+wave*1.25);
+   swordPivot.position.set(.30+wave*.08,-.72+wave*.025,-1.02-wave*.13);
+   slash.visible=t>.10&&t<.88;slash.material.opacity=wave*.68;slash.rotation.z=-1.15+t*2.3
+  }
  }
  renderer.render(scene,camera);
 }
