@@ -15,7 +15,7 @@
 #stick-knob{position:absolute;width:56px;height:56px;left:40px;top:40px;border:1px solid #e4ddc477;border-radius:50%;background:#b2a58a66}
 #hint{position:fixed;z-index:5;right:max(16px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));max-width:45vw;text-align:right;font-size:10px;line-height:1.5;letter-spacing:.08em;color:#e6dfceaa;text-transform:uppercase;pointer-events:none}
 #home{position:fixed;z-index:7;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:40px;height:40px;border:1px solid #ffffff2b;border-radius:7px;color:#e8e3d4;background:#14150fcc;font-size:18px}
-@media(min-width:700px){#stick-zone{width:150px;height:150px}#stick-knob{left:46px;top:46px}}
+#hint{bottom:max(88px,calc(env(safe-area-inset-bottom) + 70px))}#fire{position:fixed;z-index:7;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));min-width:112px;height:54px;padding:0 14px;border:1px solid #d6e4bd66;border-radius:8px;color:#f1f4dd;background:#283529e8;font-weight:800;font-size:11px;letter-spacing:.1em;touch-action:none}#fire:active{background:#536747}@media(min-width:700px){#stick-zone{width:150px;height:150px}#stick-knob{left:46px;top:46px}}
 </style>
 </head>
 <body>
@@ -24,6 +24,7 @@
 <div id="look" aria-label="Arraste para olhar ao redor"></div>
 <div id="stick-zone" aria-label="Analógico para movimentar"><div id="stick-knob"></div></div>
 <div id="hint">Arraste à direita para olhar<br>Analógico à esquerda para andar</div>
+<button id="fire" aria-label="Disparar pulso de energia">DISPARO</button>
 <button id="home" aria-label="Voltar ao início da trincheira">↻</button>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
@@ -137,6 +138,21 @@ function resetStick(e){if(e.pointerId!==stickId)return;stickId=null;move.x=0;mov
 stick.addEventListener("pointerup",resetStick);stick.addEventListener("pointercancel",resetStick);
 
 let px=0,pz=7.6;
+const pulses=[];
+const pulseGeo=new THREE.SphereGeometry(.105,8,6);
+let lastShot=0;
+function firePulse(){
+ const now=performance.now();if(now-lastShot<260)return;lastShot=now;
+ camera.updateMatrixWorld(true);
+ const direction=new THREE.Vector3();camera.getWorldDirection(direction);
+ const origin=camera.localToWorld(new THREE.Vector3(.27,-.47,-1.72));
+ const mesh=new THREE.Mesh(pulseGeo,new THREE.MeshBasicMaterial({color:0x9fffe2,transparent:true,opacity:1,depthWrite:false}));
+ mesh.position.copy(origin);mesh.renderOrder=4;scene.add(mesh);
+ pulses.push({mesh,direction,life:.72,maxLife:.72});
+ if(pulses.length>5)scene.remove(pulses.shift().mesh);
+}
+document.getElementById("fire").addEventListener("pointerdown",e=>{e.preventDefault();firePulse()});
+addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();firePulse()}});
 document.getElementById("home").addEventListener("click",()=>{px=0;pz=7.6;yaw=0;pitch=-.025});
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(Math.max(320,Math.floor(innerWidth*.62)),Math.max(240,Math.floor(innerHeight*.62)),false);renderer.domElement.style.width="100%";renderer.domElement.style.height="100%"}
 addEventListener("resize",resize,{passive:true});resize();
@@ -151,6 +167,11 @@ function frame(){
  pz+=(-Math.sin(yaw)*sx+Math.cos(yaw)*sy)*3.1*dt;
  px=THREE.MathUtils.clamp(px,-.48,.48);pz=THREE.MathUtils.clamp(pz,-9.7,9.7);
  camera.position.set(px,1.58,pz);camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;
+ for(let i=pulses.length-1;i>=0;i--){
+  const p=pulses[i];p.mesh.position.addScaledVector(p.direction,dt*23);p.life-=dt;
+  p.mesh.material.opacity=Math.max(0,p.life/p.maxLife);
+  if(p.life<=0){scene.remove(p.mesh);p.mesh.material.dispose();pulses.splice(i,1)}
+ }
  renderer.render(scene,camera);
 }
 frame();
