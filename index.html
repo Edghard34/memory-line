@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#20291f">
+<title>Memory Line — Câmera Isométrica</title>
+<style>
+:root{color-scheme:dark;--panel:rgba(21,27,22,.78);--line:rgba(226,232,214,.16);--text:#e8eadf;--muted:#aab09e}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#536047;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);touch-action:none}
+#view{display:block;width:100%;height:100%;cursor:grab}
+#view.dragging{cursor:grabbing}
+.topbar{position:fixed;left:18px;top:18px;display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);backdrop-filter:blur(12px);box-shadow:0 8px 28px #10170f33;pointer-events:none}
+.mark{width:9px;height:9px;border-radius:50%;background:#b2c08a;box-shadow:0 0 12px #b2c08a66}
+.title{font-size:12px;font-weight:700;letter-spacing:.15em;text-transform:uppercase}
+.subtitle{font-size:11px;color:var(--muted);margin-top:3px}
+.controls{position:fixed;right:18px;top:18px;display:flex;gap:7px}
+button{width:42px;height:42px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text);font-size:19px;cursor:pointer;backdrop-filter:blur(12px)}
+button:active{background:#3c4936}
+.hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);padding:9px 13px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:#d5d9ca;font-size:11px;white-space:nowrap;backdrop-filter:blur(12px);pointer-events:none}
+@media(max-width:560px){.topbar{left:12px;top:12px;padding:9px 11px}.controls{right:12px;top:12px}.hint{bottom:12px;font-size:10px}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Mapa vazio visto por uma câmera isométrica"></canvas>
+<div class="topbar"><span class="mark"></span><div><div class="title">Memory Line</div><div class="subtitle">Câmera isométrica · mapa vazio</div></div></div>
+<div class="controls" aria-label="Controles da câmera">
+<button id="zoomOut" aria-label="Afastar câmera">−</button><button id="zoomIn" aria-label="Aproximar câmera">+</button><button id="reset" aria-label="Centralizar câmera">⌂</button>
+</div>
+<div class="hint">Arraste para mover · pinça ou roda para aproximar</div>
+<script>
+(() => {
+  const canvas=document.getElementById("view");
+  const ctx=canvas.getContext("2d",{alpha:false});
+  const camera={x:0,y:0,zoom:1};
+  const initial={x:0,y:0,zoom:1};
+  const tileW=58,tileH=29;
+  let width=0,height=0,dpr=1,pointers=new Map(),pinchStart=null;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function resize(){
+    dpr=Math.min(window.devicePixelRatio||1,2);
+    width=innerWidth;height=innerHeight;
+    canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+    canvas.style.width=width+"px";canvas.style.height=height+"px";
+    render();
+  }
+  function project(x,y){
+    return {x:width/2+(x-y)*tileW*camera.zoom-camera.x,
+            y:height/2+(x+y)*tileH*camera.zoom-camera.y};
+  }
+  function unproject(sx,sy){
+    const px=(sx-width/2+camera.x)/(tileW*camera.zoom);
+    const py=(sy-height/2+camera.y)/(tileH*camera.zoom);
+    return {x:(px+py)/2,y:(py-px)/2};
+  }
+  function polygon(points,fill,stroke){
+    ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);
+    for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);
+    ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(.45,camera.zoom*.55);ctx.stroke()}
+  }
+  function render(){
+    if(!width||!height)return;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const base=ctx.createLinearGradient(0,0,width,height);
+    base.addColorStop(0,"#687656");base.addColorStop(.52,"#5c6c4d");base.addColorStop(1,"#4d5d43");
+    ctx.fillStyle=base;ctx.fillRect(0,0,width,height);
+    const corners=[unproject(0,0),unproject(width,0),unproject(width,height),unproject(0,height)];
+    const minX=Math.floor(Math.min(...corners.map(p=>p.x)))-2;
+    const maxX=Math.ceil(Math.max(...corners.map(p=>p.x)))+2;
+    const minY=Math.floor(Math.min(...corners.map(p=>p.y)))-2;
+    const maxY=Math.ceil(Math.max(...corners.map(p=>p.y)))+2;
+    const step=Math.max(1,Math.ceil(1/camera.zoom));
+    for(let y=minY;y<=maxY;y+=step){
+      for(let x=minX;x<=maxX;x+=step){
+        const a=project(x,y),b=project(x+step,y),c=project(x+step,y+step),d=project(x,y+step);
+        const tint=((x*17+y*31)%7+7)%7;
+        const color=["rgba(194,197,153,.018)","rgba(19,31,18,.025)","rgba(0,0,0,0)","rgba(217,204,153,.014)"][tint%4];
+        polygon([a,b,c,d],color,"rgba(218,224,198,.095)");
+      }
+    }
+    // Low, restrained horizon shading gives the empty terrain a broad tactical-map feel.
+    const shade=ctx.createLinearGradient(0,height*.48,0,height);
+    shade.addColorStop(0,"rgba(16,22,16,0)");
+    shade.addColorStop(1,"rgba(16,22,16,.10)");
+    ctx.fillStyle=shade;ctx.fillRect(0,0,width,height);
+  }
+  function zoomAt(factor,sx=width/2,sy=height/2){
+    const anchor=unproject(sx,sy);
+    camera.zoom=clamp(camera.zoom*factor,.48,2.8);
+    const p=project(anchor.x,anchor.y);
+    camera.x+=p.x-sx;camera.y+=p.y-sy;
+    render();
+  }
+  canvas.addEventListener("pointerdown",e=>{
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2){
+      const p=[...pointers.values()];
+      pinchStart={distance:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),zoom:camera.zoom};
+    } else canvas.classList.add("dragging");
+  });
+  canvas.addEventListener("pointermove",e=>{
+    if(!pointers.has(e.pointerId))return;
+    const prev=pointers.get(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size>=2){
+      const p=[...pointers.values()],distance=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+      if(pinchStart){
+        const midX=(p[0].x+p[1].x)/2,midY=(p[0].y+p[1].y)/2;
+        const anchor=unproject(midX,midY);
+        camera.zoom=clamp(pinchStart.zoom*distance/pinchStart.distance,.48,2.8);
+        const q=project(anchor.x,anchor.y);camera.x+=q.x-midX;camera.y+=q.y-midY;
+        render();
+      }
+    }else{camera.x-=e.clientX-prev.x;camera.y-=e.clientY-prev.y;render()}
+  });
+  function endPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pinchStart=null;if(!pointers.size)canvas.classList.remove("dragging")}
+  canvas.addEventListener("pointerup",endPointer);canvas.addEventListener("pointercancel",endPointer);
+  canvas.addEventListener("wheel",e=>{e.preventDefault();zoomAt(e.deltaY<0?1.12:.89,e.clientX,e.clientY)},{passive:false});
+  document.getElementById("zoomIn").onclick=()=>zoomAt(1.2);
+  document.getElementById("zoomOut").onclick=()=>zoomAt(.83);
+  document.getElementById("reset").onclick=()=>{camera.x=initial.x;camera.y=initial.y;camera.zoom=initial.zoom;render()};
+  window.addEventListener("keydown",e=>{
+    const amount=34;
+    if(e.key==="+"||e.key==="=")zoomAt(1.12);
+    else if(e.key==="-")zoomAt(.89);
+    else if(e.key==="ArrowLeft"||e.key.toLowerCase()==="a")camera.x-=amount;
+    else if(e.key==="ArrowRight"||e.key.toLowerCase()==="d")camera.x+=amount;
+    else if(e.key==="ArrowUp"||e.key.toLowerCase()==="w")camera.y-=amount;
+    else if(e.key==="ArrowDown"||e.key.toLowerCase()==="s")camera.y+=amount;
+    else return;
+    render();
+  });
+  window.addEventListener("resize",resize,{passive:true});
+  resize();
+})();
+</script>
+</body>
+</html>
