@@ -91,7 +91,7 @@ for(let z=-9.2;z<9.4;z+=.68){
 }
 
 // Espada de aço estilizada para o jogo e braços simplificados.
-const prop=new THREE.Group();camera.add(prop);
+const prop=new THREE.Group();camera.add(prop);prop.position.set(0,.40,0);
 function propBox(w,h,d,color,x,y,z,rot=0,material=null){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material||new THREE.MeshStandardMaterial({color,roughness:.9}));
  m.position.set(x,y,z);m.rotation.z=rot;prop.add(m);return m;
