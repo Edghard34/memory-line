@@ -99,6 +99,16 @@ propBox(.27,.22,.56,0x343936,.27,-.57,-.88,-.08);
 propBox(.19,.15,.68,0x454a43,.27,-.48,-1.28,-.03);
 propBox(.25,.30,.26,0x383c36,.27,-.66,-.79,-.18);
 propBox(.14,.13,.38,0x646657,.27,-.43,-1.70,0);
+// Fictional arcade energy projector: luminous core, emitter ring and side fins.
+const energyMat=new THREE.MeshStandardMaterial({color:0x48cda7,emissive:0x168c6d,emissiveIntensity:1.7,roughness:.35});
+const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.105,1),energyMat);
+core.position.set(.27,-.49,-1.22);prop.add(core);
+const emitter=new THREE.Mesh(new THREE.TorusGeometry(.105,.025,6,12),energyMat);
+emitter.position.set(.27,-.43,-1.91);prop.add(emitter);
+propBox(.30,.08,.26,0x626756,.27,-.37,-1.05,.08);
+propBox(.09,.22,.30,0xb98748,.08,-.52,-1.18,-.12);
+propBox(.09,.22,.30,0xb98748,.46,-.52,-1.18,.12);
+const muzzleFlash=new THREE.PointLight(0x65ffd5,0,2.2);muzzleFlash.position.set(.27,-.43,-1.92);prop.add(muzzleFlash);
 const sleeveMat=new THREE.MeshStandardMaterial({color:0x4b5140,roughness:1});
 const handMat=new THREE.MeshStandardMaterial({color:0x96775e,roughness:1});
 function segment(parent,a,b,r,mat){
@@ -142,7 +152,7 @@ const pulses=[];
 const pulseGeo=new THREE.SphereGeometry(.105,8,6);
 let lastShot=0;
 function firePulse(){
- const now=performance.now();if(now-lastShot<260)return;lastShot=now;
+ const now=performance.now();if(now-lastShot<260)return;lastShot=now;muzzleFlash.intensity=4.5;
  camera.updateMatrixWorld(true);
  const direction=new THREE.Vector3();camera.getWorldDirection(direction);
  const origin=camera.localToWorld(new THREE.Vector3(.27,-.47,-1.72));
@@ -167,6 +177,7 @@ function frame(){
  pz+=(-Math.sin(yaw)*sx+Math.cos(yaw)*sy)*3.1*dt;
  px=THREE.MathUtils.clamp(px,-.48,.48);pz=THREE.MathUtils.clamp(pz,-9.7,9.7);
  camera.position.set(px,1.58,pz);camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;
+ muzzleFlash.intensity=Math.max(0,muzzleFlash.intensity-dt*24);
  for(let i=pulses.length-1;i>=0;i--){
   const p=pulses[i];p.mesh.position.addScaledVector(p.direction,dt*23);p.life-=dt;
   p.mesh.material.opacity=Math.max(0,p.life/p.maxLife);
