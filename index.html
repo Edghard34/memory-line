@@ -89,7 +89,7 @@ for(let z=-9.2;z<9.4;z+=.68){
   box(2.6,.075,.31,(Math.random()>.5?timber:timberAlt),(Math.random()-.5)*.12,.045,z,(Math.random()-.5)*.035);
 }
 
-// Espada de energia fictícia em estilo arcade e braços simplificados.
+// Espada de aço estilizada para o jogo e braços simplificados.
 const prop=new THREE.Group();camera.add(prop);
 function propBox(w,h,d,color,x,y,z,rot=0,material=null){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material||new THREE.MeshStandardMaterial({color,roughness:.9}));
@@ -124,9 +124,9 @@ const pommel=new THREE.Mesh(new THREE.SphereGeometry(.07,7,5),guardMat);pommel.p
 const bladeShape=new THREE.Shape();
 bladeShape.moveTo(-.075,.045);bladeShape.lineTo(.075,.045);bladeShape.lineTo(.10,.53);
 bladeShape.lineTo(.055,.72);bladeShape.lineTo(0,.86);bladeShape.lineTo(-.055,.72);bladeShape.lineTo(-.10,.53);bladeShape.closePath();
-const bladeMat=new THREE.MeshStandardMaterial({color:0x91e9dc,emissive:0x248c7a,emissiveIntensity:1.35,metalness:.18,roughness:.35,side:THREE.DoubleSide});
+const bladeMat=new THREE.MeshStandardMaterial({color:0xbfc2bd,metalness:.78,roughness:.28,side:THREE.DoubleSide});
 const blade=new THREE.Mesh(new THREE.ExtrudeGeometry(bladeShape,{depth:.035,bevelEnabled:false}),bladeMat);blade.position.z=-.025;swordPivot.add(blade);
-const slashMat=new THREE.MeshBasicMaterial({color:0xc8fff4,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
+const slashMat=new THREE.MeshBasicMaterial({color:0xd8d8d2,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
 const slash=new THREE.Mesh(new THREE.TorusGeometry(.56,.026,5,24,Math.PI*.72),slashMat);
 slash.position.set(.13,-.27,-.68);slash.visible=false;camera.add(slash);
 
@@ -168,7 +168,6 @@ function frame(){
  pz+=(-Math.sin(yaw)*sx+Math.cos(yaw)*sy)*3.1*dt;
  px=THREE.MathUtils.clamp(px,-.48,.48);pz=THREE.MathUtils.clamp(pz,-9.7,9.7);
  camera.position.set(px,1.58,pz);camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;
- muzzleFlash.intensity=Math.max(0,muzzleFlash.intensity-dt*24);
  if(swinging){
   const t=(performance.now()-swingStart)/390;
   if(t>=1){swinging=false;swordPivot.rotation.set(0,0,-.08);swordPivot.position.set(.30,-.72,-1.02);slash.visible=false}
