@@ -171,13 +171,13 @@ function frame(){
  px=THREE.MathUtils.clamp(px,-.48,.48);pz=THREE.MathUtils.clamp(pz,-9.7,9.7);
  camera.position.set(px,1.58,pz);camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;
  if(swinging){
-  const t=(performance.now()-swingStart)/520;
+  const t=(performance.now()-swingStart)/480;
   if(t>=1){swinging=false;swordPivot.rotation.set(0,0,-.08);swordPivot.position.set(.30,-.72,-1.02);slash.visible=false;slash.material.opacity=0}
   else{
    const wave=Math.sin(Math.PI*t);
-   swordPivot.rotation.set(.12*wave,0,-.08+wave*1.25);
-   swordPivot.position.set(.30+wave*.08,-.72+wave*.025,-1.02-wave*.13);
-   slash.visible=t>.10&&t<.88;slash.material.opacity=wave*.68;slash.rotation.z=-1.15+t*2.3
+   swordPivot.rotation.set(0,0,-.08);
+   swordPivot.position.set(.30,-.72+wave*.035,-1.02-wave*.72);
+   slash.visible=false;slash.material.opacity=0
   }
  }
  renderer.render(scene,camera);
