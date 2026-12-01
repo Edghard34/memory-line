@@ -3,186 +3,409 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#171711">
-<title>Memory Line — Trincheira</title>
+<meta name="theme-color" content="#66734e">
+<title>Memory Line — Aldeia Voxel</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#29281e;color:#e8e3d4;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
-#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
-.panel{position:fixed;z-index:5;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));padding:10px 13px;border:1px solid #ffffff24;border-radius:7px;background:#14150fcc;pointer-events:none}
-.brand{font-size:11px;font-weight:800;letter-spacing:.17em;text-transform:uppercase}.state{font-size:10px;color:#bbb49f;margin-top:3px}
-#look{position:fixed;z-index:1;inset:0 0 0 34%;touch-action:none}
-#stick-zone{position:fixed;z-index:6;left:max(22px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:138px;height:138px;border:1px solid #e4ddc766;border-radius:50%;background:#211f1877;touch-action:none}
-#stick-knob{position:absolute;width:56px;height:56px;left:40px;top:40px;border:1px solid #e4ddc477;border-radius:50%;background:#b2a58a66}
-#hint{position:fixed;z-index:5;right:max(16px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));max-width:45vw;text-align:right;font-size:10px;line-height:1.5;letter-spacing:.08em;color:#e6dfceaa;text-transform:uppercase;pointer-events:none}
-#home{position:fixed;z-index:7;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:40px;height:40px;border:1px solid #ffffff2b;border-radius:7px;color:#e8e3d4;background:#14150fcc;font-size:18px}
-#hint{bottom:max(88px,calc(env(safe-area-inset-bottom) + 70px))}#strike{position:fixed;z-index:7;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));min-width:112px;height:54px;padding:0 14px;border:1px solid #d6e4bd66;border-radius:8px;color:#f1f4dd;background:#283529e8;font-weight:800;font-size:11px;letter-spacing:.1em;touch-action:none}#strike:active{background:#536747}@media(min-width:700px){#stick-zone{width:150px;height:150px}#stick-knob{left:46px;top:46px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87916c;color:#f1ecd9;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+#world{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;z-index:3;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));padding:11px 14px;background:#24271cdd;border:1px solid #eee2c533;border-radius:7px;box-shadow:0 5px 18px #12150e44;pointer-events:none}
+.brand{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.sub{margin-top:3px;font-size:10px;color:#d0c7a8}
+.tools{position:fixed;z-index:4;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:7px}
+button{width:42px;height:42px;background:#24271cdd;color:#f1ecd9;border:1px solid #eee2c544;border-radius:7px;font-size:20px;touch-action:manipulation}
+#help{position:fixed;z-index:3;left:50%;bottom:max(13px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 12px;border-radius:6px;background:#24271cbb;color:#eee7d1;font-size:10px;white-space:nowrap;pointer-events:none}
+@media(max-width:500px){.hud{padding:9px 11px}.tools{gap:5px}button{width:38px;height:38px}#help{font-size:9px}}
 </style>
 </head>
 <body>
-<div id="game" aria-label="Trincheira de barro em primeira pessoa"></div>
-<div class="panel"><div class="brand">Memory Line</div><div class="state">Trincheira · protótipo arcade</div></div>
-<div id="look" aria-label="Arraste para olhar ao redor"></div>
-<div id="stick-zone" aria-label="Analógico para movimentar"><div id="stick-knob"></div></div>
-<div id="hint">Arraste à direita para olhar<br>Analógico à esquerda para andar</div>
-<button id="strike" aria-label="Golpear com a espada">GOLPEAR</button>
-<button id="home" aria-label="Voltar ao início da trincheira">↻</button>
+<div id="world" aria-label="Aldeia medieval construída inteiramente de blocos"></div>
+<div class="hud"><div class="brand">Memory Line</div><div class="sub">Aldeia de barro · mundo voxel</div></div>
+<div class="tools"><button id="minus" aria-label="Afastar">−</button><button id="plus" aria-label="Aproximar">+</button><button id="home" aria-label="Restaurar câmera">⌂</button></div>
+<div id="help">Arraste para girar · Pinça ou botões para aproximar</div>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
-const mount=document.getElementById("game"),scene=new THREE.Scene();
-scene.background=new THREE.Color(0x75806a);scene.fog=new THREE.Fog(0x75806a,17,39);
-const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.06,80);
-scene.add(camera);
-camera.position.set(0,1.58,7.6);
+const host=document.getElementById("world");
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9ba17c);
+scene.fog=new THREE.Fog(0x9ba17c,32,68);
+const camera=new THREE.OrthographicCamera(-16,16,32,-32,.1,140);
+let azimuth=.72,pitch=1.02,zoom=.86;
+const target=new THREE.Vector3(0,0,0);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"high-performance"});
-renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-mount.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+host.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xd8d3b4,0x332b20,1.15));
-const sun=new THREE.DirectionalLight(0xffe6bc,1.35);sun.position.set(-7,12,5);scene.add(sun);
-sun.castShadow=true;sun.shadow.mapSize.set(768,768);
-sun.shadow.camera.left=-13;sun.shadow.camera.right=13;sun.shadow.camera.top=18;sun.shadow.camera.bottom=-18;
+scene.add(new THREE.HemisphereLight(0xffe7c1,0x5a6545,1.25));
+const sun=new THREE.DirectionalLight(0xffd99b,2.05);
+sun.position.set(-12,25,11);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;
+sun.shadow.bias=-.0003;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xc8d6ff,.42);fill.position.set(15,11,-10);scene.add(fill);
 
-function makeMudTexture(){
-  const c=document.createElement("canvas");c.width=c.height=128;
-  const g=c.getContext("2d");g.fillStyle="#554633";g.fillRect(0,0,128,128);
-  for(let i=0;i<1700;i++){const n=Math.random(),s=1+Math.random()*4;g.fillStyle=n>.55?"rgba(142,112,73,.22)":"rgba(25,24,18,.20)";g.fillRect(Math.random()*128,Math.random()*128,s,s)}
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,7);return t;
-}
-const mudMat=new THREE.MeshStandardMaterial({map:makeMudTexture(),color:0xffffff,roughness:1});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(26,28),mudMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.02;ground.receiveShadow=true;scene.add(ground);
-const darkMud=new THREE.MeshStandardMaterial({color:0x352f24,roughness:1});
-for(let i=0;i<13;i++){
-  const patch=new THREE.Mesh(new THREE.CircleGeometry(.25+Math.random()*.48,7),darkMud);
-  patch.rotation.x=-Math.PI/2;patch.scale.set(1.7,.55,1);
-  patch.position.set((Math.random()-.5)*2.7,.005,(Math.random()-.5)*17);scene.add(patch);
-}
-const soilMat=new THREE.MeshStandardMaterial({color:0x514332,roughness:1});
-const timber=new THREE.MeshStandardMaterial({color:0x493a29,roughness:1});
-const timberAlt=new THREE.MeshStandardMaterial({color:0x5d4931,roughness:1});
-const sackMat=new THREE.MeshStandardMaterial({color:0x77704f,roughness:1});
-
-function box(w,h,d,mat,x,y,z,rot=0){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.y=rot;m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
-}
-// Small trench: muddy floor, rough earth banks, timber lining and irregular sandbags.
-box(3.35,.12,20,mudMat,0,-.06,0);
-box(2.9,3.8,22,soilMat,-3.35,1.45,0);
-box(2.9,3.8,22,soilMat,3.35,1.45,0);
-box(7,.25,1.2,soilMat,0,1.85,-10.8);
-box(7,.25,1.2,soilMat,0,1.85,10.8);
-for(const side of [-1,1]){
-  for(let z=-9.5;z<=9.5;z+=1.15){
-    box(.13,1.25,.17,timber,side*1.72,.60,z,((Math.floor(z*2)%2)*.025));
-    box(.13,1.25,.17,timberAlt,side*1.56,.60,z+.16);
-    box(.18,1.7,.22,timber,side*1.92,.82,z);
-    // Rounded, deliberately simple sandbag shapes used as scenery.
-    for(let row=0;row<2;row++){
-      const sack=new THREE.Mesh(new THREE.SphereGeometry(.34,7,5),sackMat);
-      sack.scale.set(1.45,.62,.72);sack.position.set(side*(2.05+row*.36),2.02+row*.30,z+(row%2)*.38);
-      sack.castShadow=true;sack.receiveShadow=true;scene.add(sack);
-    }
+class Blocks{
+ constructor(){this.items=[]}
+ add(x,y,z,sx,sy,sz,color){this.items.push([x,y,z,sx,sy,sz,color])}
+ build({cast=true,receive=true}={}){
+  if(!this.items.length)return;
+  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,vertexColors:true}),this.items.length);
+  const o=new THREE.Object3D();
+  for(let i=0;i<this.items.length;i++){
+   const q=this.items[i];o.position.set(q[0],q[1],q[2]);o.scale.set(q[3],q[4],q[5]);o.updateMatrix();
+   mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,new THREE.Color(q[6]));
   }
+  mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+  mesh.castShadow=cast;mesh.receiveShadow=receive;scene.add(mesh);return mesh;
+ }
 }
-// Uneven boards across the mud underfoot.
-for(let z=-9.2;z<9.4;z+=.68){
-  box(2.6,.075,.31,(Math.random()>.5?timber:timberAlt),(Math.random()-.5)*.12,.045,z,(Math.random()-.5)*.035);
+const groundBlocks=new Blocks(),village=new Blocks();
+const b=.32;
+const rand=(x,z)=>{const n=Math.sin(x*127.1+z*311.7+71.3)*43758.5453;return n-Math.floor(n)};
+function block(x,y,z,color,sx=b,sy=b,sz=b){village.add(x,y,z,sx,sy,sz,color)}
+function groundTile(x,z,color,y=0){groundBlocks.add(x,y-.18,z,.4,.36,.4,color)}
+const grass=[0x647b48,0x6b804b,0x71854e,0x617544,0x778753,0x596e40];
+const dirt=[0x927448,0x9b7b4c,0x876a42,0xa18452];
+for(let iz=0;iz<70;iz++)for(let ix=0;ix<55;ix++){
+ const x=-10.8+ix*.4,z=-13.8+iz*.4;
+ const noise=(Math.sin(x*.73+z*.38)+Math.cos(z*.57-x*.31))*.035;
+ const wave=Math.round(noise/.08)*.08;
+ const roadX=Math.sin(z*.15)*.55;
+ const plaza=Math.abs(x)<2.15&&Math.abs(z)<2.0;
+ const road=Math.abs(x-roadX)<.72||plaza||
+   (z>4&&z<7.2&&Math.abs(x+3.4)<.65)||(z>-8&&z<-5&&Math.abs(x-3.4)<.65);
+ const stream=Math.abs(x+9.35)<.56;
+ if(stream)groundTile(x,z,[0x537f82,0x5c8b87,0x648f88][Math.floor(rand(ix,iz)*3)],.03+rand(ix+8,iz)*.035);
+ else if(road)groundTile(x,z,dirt[Math.floor(rand(ix,iz)*dirt.length)],wave);
+ else groundTile(x,z,grass[Math.floor(rand(ix,iz)*grass.length)],wave);
 }
+groundBlocks.build({cast:false,receive:true});
 
-// Espada de aço estilizada para o jogo e braços simplificados.
-const prop=new THREE.Group();camera.add(prop);prop.position.set(0,.40,0);
-function propBox(w,h,d,color,x,y,z,rot=0,material=null){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material||new THREE.MeshStandardMaterial({color,roughness:.9}));
- m.position.set(x,y,z);m.rotation.z=rot;prop.add(m);return m;
+// Raised banks, stepping stones and a voxel plank bridge over the village stream.
+for(let z=-13;z<14;z+=.4){
+ for(const side of [-1,1]){
+  block(-9.35+side*.62,.13,z,0x86754e,.22,.22,.4);
+  if(Math.abs(z)<1.2)block(-9.35+side*.22,.17,z,0x766047,.4,.12,.36);
+ }
 }
-function segment(parent,a,b,r,mat){
- const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b),delta=vb.clone().sub(va);
- const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r*.78,r,delta.length(),7),mat);
- mesh.position.copy(va.add(vb).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
- mesh.castShadow=true;parent.add(mesh);return mesh;
-}
-function orb(parent,pos,scale,mat){
- const m=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),mat);m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m;
-}
-// Mãos, antebraços e espada compartilham o mesmo pivô de animação.
-const swordPivot=new THREE.Group();prop.add(swordPivot);
-swordPivot.position.set(.30,-.72,-1.02);
-const sleeveMat=new THREE.MeshStandardMaterial({color:0x4b5140,roughness:1});
-const handMat=new THREE.MeshStandardMaterial({color:0x96775e,roughness:1});
-segment(swordPivot,[-1.18,-.38,.60],[-.18,-.04,.04],.14,sleeveMat);
-segment(swordPivot,[.69,-.36,.63],[.10,-.05,.04],.14,sleeveMat);
-orb(swordPivot,[-.08,0,.02],[.13,.10,.12],handMat);
-orb(swordPivot,[.04,-.10,0],[.13,.10,.12],handMat);
-for(let i=0;i<3;i++){
- orb(swordPivot,[-.10+i*.045,-.05,-.06],[.075,.045,.08],handMat);
- orb(swordPivot,[i*.045,-.15,-.08],[.075,.045,.08],handMat);
-}
-const gripMat=new THREE.MeshStandardMaterial({color:0x3b3027,roughness:1});
-const guardMat=new THREE.MeshStandardMaterial({color:0x8a7650,metalness:.25,roughness:.65});
-const grip=new THREE.Mesh(new THREE.CylinderGeometry(.043,.05,.24,7),gripMat);grip.position.y=-.14;swordPivot.add(grip);
-const guard=new THREE.Mesh(new THREE.BoxGeometry(.32,.065,.09),guardMat);guard.position.y=.005;swordPivot.add(guard);
-const pommel=new THREE.Mesh(new THREE.SphereGeometry(.07,7,5),guardMat);pommel.position.y=-.29;swordPivot.add(pommel);
-const bladeShape=new THREE.Shape();
-bladeShape.moveTo(-.075,.045);bladeShape.lineTo(.075,.045);bladeShape.lineTo(.10,.53);
-bladeShape.lineTo(.055,.72);bladeShape.lineTo(0,.86);bladeShape.lineTo(-.055,.72);bladeShape.lineTo(-.10,.53);bladeShape.closePath();
-const bladeMat=new THREE.MeshStandardMaterial({color:0xbfc2bd,metalness:.78,roughness:.28,side:THREE.DoubleSide});
-const blade=new THREE.Mesh(new THREE.ExtrudeGeometry(bladeShape,{depth:.035,bevelEnabled:false}),bladeMat);blade.position.z=-.025;swordPivot.add(blade);
-const slashMat=new THREE.MeshBasicMaterial({color:0xd8d8d2,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
-const slash=new THREE.Mesh(new THREE.TorusGeometry(.56,.026,5,24,Math.PI*.72),slashMat);
-slash.position.set(.13,-.27,-.68);slash.visible=false;camera.add(slash);
+for(let i=0;i<6;i++)block(-10.1+i*.32,.22,0,0x755b3c,.3,.16,1.8);
 
-let yaw=0,pitch=-.025;
-const keys=new Set();
-addEventListener("keydown",e=>{keys.add(e.key.toLowerCase());if(["arrowup","arrowdown","arrowleft","arrowright"].includes(e.key.toLowerCase()))e.preventDefault()});
-addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));addEventListener("blur",()=>keys.clear());
-const look=document.getElementById("look");let lookId=null,lastX=0,lastY=0;
-look.addEventListener("pointerdown",e=>{if(lookId!==null)return;lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;look.setPointerCapture(e.pointerId)});
-look.addEventListener("pointermove",e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0042;pitch=THREE.MathUtils.clamp(pitch-dy*.0042,-.7,.65)});
-function endLook(e){if(e.pointerId===lookId)lookId=null}
-look.addEventListener("pointerup",endLook);look.addEventListener("pointercancel",endLook);
-
-const stick=document.getElementById("stick-zone"),knob=document.getElementById("stick-knob"),move={x:0,y:0};let stickId=null;
-function setStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.34,len=Math.hypot(dx,dy),k=len>max?max/len:1;move.x=dx*k/max;move.y=dy*k/max;knob.style.transform="translate("+dx*k+"px,"+dy*k+"px)"}
-stick.addEventListener("pointerdown",e=>{e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(e.pointerId);setStick(e)});
-stick.addEventListener("pointermove",e=>{if(e.pointerId===stickId)setStick(e)});
-function resetStick(e){if(e.pointerId!==stickId)return;stickId=null;move.x=0;move.y=0;knob.style.transform="translate(0,0)"}
-stick.addEventListener("pointerup",resetStick);stick.addEventListener("pointercancel",resetStick);
-
-let px=0,pz=7.6;
-let swinging=false,swingStart=0,lastSwing=0;
-function strike(){
- const now=performance.now();if(now-lastSwing<430)return;lastSwing=now;swingStart=now;swinging=true;
-}
-document.getElementById("strike").addEventListener("pointerdown",e=>{e.preventDefault();strike()});
-addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();strike()}});
-document.getElementById("home").addEventListener("click",()=>{px=0;pz=7.6;yaw=0;pitch=-.025});
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(Math.max(320,Math.floor(innerWidth*.62)),Math.max(240,Math.floor(innerHeight*.62)),false);renderer.domElement.style.width="100%";renderer.domElement.style.height="100%"}
-addEventListener("resize",resize,{passive:true});resize();
-const clock=new THREE.Clock();
-function frame(){
- requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);
- let sx=move.x,sy=move.y;
- if(keys.has("a")||keys.has("arrowleft"))sx-=1;if(keys.has("d")||keys.has("arrowright"))sx+=1;
- if(keys.has("w")||keys.has("arrowup"))sy-=1;if(keys.has("s")||keys.has("arrowdown"))sy+=1;
- const l=Math.hypot(sx,sy);if(l>1){sx/=l;sy/=l}
- px+=(Math.cos(yaw)*sx+Math.sin(yaw)*sy)*3.1*dt;
- pz+=(-Math.sin(yaw)*sx+Math.cos(yaw)*sy)*3.1*dt;
- px=THREE.MathUtils.clamp(px,-.48,.48);pz=THREE.MathUtils.clamp(pz,-9.7,9.7);
- camera.position.set(px,1.58,pz);camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;
- if(swinging){
-  const t=(performance.now()-swingStart)/480;
-  if(t>=1){swinging=false;swordPivot.rotation.set(0,0,-.08);swordPivot.position.set(.30,-.72,-1.02);slash.visible=false;slash.material.opacity=0}
-  else{
-   const wave=Math.sin(Math.PI*t);
-   swordPivot.rotation.set(0,0,-.08);
-   swordPivot.position.set(.30,-.72+wave*.035,-1.02-wave*.72);
-   slash.visible=false;slash.material.opacity=0
+// Houses: voxel foundations, timber frames, mud walls, deep windows and stepped roofs.
+function house(cx,cz,palette,seed){
+ const wall=palette.wall,wood=palette.wood,roof=palette.roof,door=palette.door;
+ for(let ix=0;ix<8;ix++)for(let iz=0;iz<8;iz++)
+  block(cx+(ix-3.5)*b,.18,cz+(iz-3.5)*b,((ix+iz)%3===0?0x77715b:0x625d4b),b,b,b);
+ for(let r=0;r<7;r++){
+  for(let i=0;i<8;i++){
+   const front=i,back=i;
+   const doorGap=r<3&&(i===3||i===4);
+   const windowGap=r>=3&&r<=4&&(i===1||i===2);
+   if(!doorGap&&!windowGap){
+    const variation=rand(i+seed,r+seed)>.76?0.88:1;
+    block(cx+(i-3.5)*b,(r+.5)*b,cz+1.4,wall,b,b,b);
+    block(cx+(i-3.5)*b,(r+.5)*b,cz-1.4,wall,b,b,b);
+   }
+   if(i===0||i===7){
+    block(cx-1.4,(r+.5)*b,cz+(i-3.5)*b,wall,b,b,b);
+    block(cx+1.4,(r+.5)*b,cz+(i-3.5)*b,wall,b,b,b);
+   }
   }
  }
+ // Rebuild visual timber posts and lintels as contrasting voxel seams.
+ for(const sx of [-1.4,1.4])for(let r=0;r<8;r++)block(cx+sx,(r+.5)*b,cz+1.57,wood,.13,b,.12);
+ for(let i=0;i<8;i++)block(cx+(i-3.5)*b,2.42,cz+1.57,wood,b,.16,.12);
+ // Door set into the front wall, with a tiny block handle.
+ for(let r=0;r<3;r++)for(let i=3;i<=4;i++)block(cx+(i-3.5)*b,(r+.5)*b,cz+1.59,door,b,b,.09);
+ block(cx+.27,.68,cz+1.66,0xc19a4c,.07,.07,.05);
+ // Windows, shutters, sill and lintel.
+ for(const wx of [-.84,.84]){
+  block(cx+wx,1.43,cz+1.59,0x263637,.40,.49,.08);
+  block(cx+wx-.24,1.43,cz+1.65,wood,.08,.64,.1);
+  block(cx+wx+.24,1.43,cz+1.65,wood,.08,.64,.1);
+  block(cx+wx,1.78,cz+1.65,wood,.54,.08,.1);
+  block(cx+wx,1.08,cz+1.65,wood,.54,.08,.1);
+  block(cx+wx-.30,1.42,cz+1.69,0x8b6740,.22,.42,.11);
+ }
+ // Stepped, completely cubic gabled roof.
+ for(let d=0;d<5;d++){
+  const yy=2.68+d*.32,off=1.55-d*.32;
+  for(let ix=-5;ix<=5;ix++){
+   const xx=cx+ix*.32;
+   block(xx,yy,cz+off,roof,.35,.34,.42);
+   block(xx,yy,cz-off,roof,.35,.34,.42);
+  }
+ }
+ // Alternating thatch highlights and edge fascia.
+ for(let ix=-5;ix<=5;ix++)for(const side of [-1,1]){
+  if((ix+seed)%3===0)block(cx+ix*.32,2.72,cz+side*1.62,0xb18a4f,.27,.12,.16);
+ }
+ // Little chimney stack and voxel smoke source.
+ const chimX=cx+.93,chimZ=cz-.62;
+ for(let r=0;r<4;r++)block(chimX,3.56+r*.32,chimZ,0x6f4f39,.38,.34,.38);
+ block(chimX,4.18,chimZ,0x3e392e,.48,.12,.48);
+ chimneys.push({x:chimX,z:chimZ,y:4.28});
+ // Small stoop, stacked firewood and a clay pot.
+ for(let i=0;i<3;i++)block(cx-.95+i*.25,.18,cz+1.91,0x806845,.24,.20,.4);
+ block(cx-1.00,.36,cz+1.82,0x57402b,.24,.20,.24);
+ block(cx-1.00,.57,cz+1.82,0x675035,.18,.22,.18);
+}
+const chimneys=[];
+house(-4.25,-7,{wall:0xa3926b,wood:0x513c29,roof:0x594832,door:0x63452f},1);
+house(4.25,-7,{wall:0x867a59,wood:0x4b3828,roof:0x684a31,door:0x59402d},4);
+house(-4.25,0,{wall:0x958264,wood:0x60452d,roof:0x735331,door:0x67452f},7);
+house(4.25,0,{wall:0x9a8b69,wood:0x513b28,roof:0x594431,door:0x704d32},10);
+house(-4.25,7,{wall:0x86785a,wood:0x59402c,roof:0x7d5736,door:0x59412e},13);
+house(4.25,7,{wall:0xa29472,wood:0x5a432d,roof:0x61472f,door:0x674730},16);
+
+// Voxel well, timber canopy, buckets and bright water blocks.
+for(let i=0;i<8;i++){
+ const a=i*Math.PI/4, x=Math.round(Math.cos(a)*.65/.32)*.32,z=Math.round(Math.sin(a)*.65/.32)*.32;
+ block(x,.28,z,0x77745e,.35,.42,.35);
+ block(x,.62,z,0x8b866c,.35,.28,.35);
+}
+for(let y=0;y<2;y++)for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)
+ if(Math.abs(x)===1||Math.abs(z)===1)block(x*.32,.76+y*.32,z*.32,0x514d3d,.32,.32,.32);
+block(0,.78,0,0x385d61,.48,.12,.48);
+block(-.72,1.28,0,0x583f2b,.16,1.15,.16);block(.72,1.28,0,0x583f2b,.16,1.15,.16);
+block(0,1.98,0,0x65492e,1.8,.16,.3);
+block(0,2.18,0,0x825b34,1.42,.28,.32);
+
+// Market stalls: block-built awnings, produce crates and vegetables.
+function stall(x,z,cloth){
+ for(const dx of [-.75,.75])for(const dz of [-.55,.55])block(x+dx,1,z+dz,0x59422d,.14,1.8,.14);
+ for(let ix=-3;ix<=3;ix++)for(let iz=-2;iz<=2;iz++)block(x+ix*.25,1.95,z+iz*.25,cloth,.26,.20,.26);
+ for(let i=0;i<4;i++){
+  block(x-.62+i*.38,.55,z+.30,0x704a2d,.32,.48,.38);
+  for(let j=0;j<3;j++)block(x-.62+i*.38,.88,z+.30+(j-1)*.09,[0x9d5737,0x82904d,0xb08b3e][(i+j)%3],.13,.13,.13);
+ }
+}
+stall(-1.5,-2.6,0xb68b52);stall(1.5,2.7,0x8c7350);
+
+// Farm beds and voxel crops on the southeast edge.
+for(let row=0;row<5;row++)for(let col=0;col<7;col++){
+ const x=6.3+col*.32,z=-1.6+row*.32;
+ block(x,.08,z,0x57472f,.30,.12,.30);
+ block(x,.30,z,0x648044,.16,.36,.16);
+ block(x-.10,.38,z+.05,0x82964a,.12,.16,.12);
+}
+for(let z=-2;z<.3;z+=.8)for(let side of [-1,1]){
+ block(6.1,.22,z,0x61472d,.12,.44,.12);block(8.65,.22,z,0x61472d,.12,.44,.12);
+ block(6.1+side*.0,.44,z+.2,0x75583a,.08,.08,.58);
+}
+
+// VoXel trees with chunky layered canopies.
+const swayObjects=[];
+function tree(x,z,seed){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const trunkColors=[0x573b27,0x68452b,0x755033];
+ for(let y=0;y<5;y++)addCube(g,0,.16+y*.32,0,.34,.34,.34,trunkColors[y%3]);
+ for(let layer=0;layer<4;layer++){
+  const radius=2-layer*.32,yy=1.58+layer*.32;
+  for(let ix=-3;ix<=3;ix++)for(let iz=-3;iz<=3;iz++){
+   if(Math.abs(ix)*.32<=radius&&Math.abs(iz)*.32<=radius&&rand(ix+seed,iz+layer)>.14)
+    addCube(g,ix*.32,yy,iz*.32,.35,.35,.35,[0x42663b,0x4d7541,0x5a8045,0x69884a][Math.floor(rand(ix+3,iz+seed)*4)]);
+  }
+ }
+ swayObjects.push(g);
+}
+function addCube(parent,x,y,z,sx,sy,sz,color){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,roughness:1}));
+ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+tree(-8.1,-10,4);tree(8.2,-10,8);tree(-8.2,10,11);tree(8.1,10,16);
+tree(-7.5,3,21);tree(7.7,-2,24);
+
+// Fence lines, stacked logs and scattered voxel bundles.
+for(let z=-3;z<=3;z+=.64){
+ block(8.9,.35,z,0x67492d,.15,.70,.15);
+ block(8.9,.60,z+.3,0x755638,.88,.12,.13);
+ block(8.9,.38,z+.3,0x755638,.88,.12,.13);
+}
+for(let i=0;i<6;i++){
+ block(-6.6+i*.32,.18,2.8,0x705238,.29,.18,.28);
+ block(-6.6+i*.32,.35,2.8,0x896242,.23,.15,.23);
+}
+
+// Small voxel cart with block wheels and sacks, beside the square.
+for(let x=-1;x<=1;x++)block(2.9,.58,3.55+x*.32,0x68482d,.30,.46,.30);
+block(2.9,.36,3.55,0x4b3928,1.18,.13,.75);
+for(const x of [2.42,3.38])for(const z of [3.25,3.85]){
+ for(let i=0;i<4;i++)block(x+(i%2)*.06,.23+Math.floor(i/2)*.22,z,0x392f25,.17,.17,.17);
+}
+for(let i=0;i<4;i++)block(2.55+i*.22,.95,3.55,[0x83754f,0x8c7f58,0x736a4e,0x92835e][i],.28,.26,.28);
+
+// Lanterns and a tiny forge glow in the blacksmith corner.
+for(const p of [[-5.9,-2.1],[5.9,2.2],[0,4.1]]){
+ block(p[0],1.9,p[1],0x543d29,.12,2.2,.12);
+ block(p[0],3.05,p[1],0x483a2d,.42,.12,.42);
+ block(p[0],2.82,p[1],0xf2b34c,.20,.24,.20);
+ block(p[0],2.82,p[1],0xffd67a,.10,.25,.10);
+}
+for(let i=0;i<4;i++)block(5.2+i*.12,.25,1.6,0xc16d31,.12,.12,.12);
+
+// Extra voxel tufts, stones and mushrooms fill the empty ground without smooth shapes.
+for(let i=0;i<180;i++){
+ const x=-10+rand(i,4)*20,z=-13+rand(7,i)*26;
+ if(Math.abs(x)<6&&Math.abs(z)<9)continue;
+ const r=rand(i*2,9);
+ if(r<.52){
+  block(x,.12,z,grass[Math.floor(r*grass.length)],.12,.24,.12);
+  block(x+.10,.21,z+.06,0x83934b,.12,.18,.12);
+ }else if(r<.8){
+  block(x,.10,z,0x817d63,.22,.18,.22);
+ }else{
+  block(x,.11,z,0x9f704d,.10,.22,.10);block(x,.23,z,0xc5a16a,.18,.08,.18);
+ }
+}
+village.build({cast:true,receive:true});
+
+// Animated smoke: puffy voxel cubes drift from the chimneys.
+const smoke=[];
+const smokeMat=new THREE.MeshStandardMaterial({color:0xb7b5a8,transparent:true,opacity:.55,roughness:1});
+for(const c of chimneys)for(let i=0;i<6;i++){
+ const g=new THREE.Group();scene.add(g);
+ for(let j=0;j<4;j++){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(.19,.19,.19),smokeMat.clone());
+  m.position.set((j%2)*.16,.08+Math.floor(j/2)*.12,Math.floor(j/2)*.12);g.add(m);
+ }
+ smoke.push({g,c,phase:i/6});
+}
+
+// Animated voxel people with routes, jobs and readable silhouettes.
+function makePerson(clothes,skin,hair,accent){
+ const root=new THREE.Group();scene.add(root);
+ const body=new THREE.Group();root.add(body);
+ const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:1});
+ const tunic=mat(clothes),skinM=mat(skin),hairM=mat(hair),trim=mat(accent),trouser=mat(0x4a4437);
+ addCube(body,0,.68,0,.38,.48,.28,clothes);
+ addCube(body,0,.97,0,.34,.12,.29,accent);
+ addCube(body,0,1.10,0,.29,.30,.28,skin);
+ addCube(body,-.12,1.13,.035,.08,.20,.04,hair);addCube(body,.12,1.13,.035,.08,.20,.04,hair);
+ addCube(body,0,1.27,0,.36,.10,.34,accent);
+ addCube(body,0,1.35,-.02,.25,.10,.25,hair);
+ addCube(body,0,.43,0,.40,.08,.30,accent);
+ const arms=[];
+ for(const side of [-1,1]){
+  const arm=new THREE.Group();arm.position.set(side*.25,.83,0);body.add(arm);
+  addCube(arm,0,-.15,0,.17,.32,.20,clothes);
+  addCube(arm,0,-.34,.015,.13,.12,.15,skinM.color.getHex());
+  addCube(arm,side*.02,-.41,.04,.14,.08,.16,skin);
+  arms.push(arm);
+ }
+ const legs=[];
+ for(const side of [-1,1]){
+  const leg=new THREE.Group();leg.position.set(side*.11,.42,0);body.add(leg);
+  addCube(leg,0,-.18,0,.17,.38,.22,0x514838);
+  addCube(leg,0,-.38,.055,.22,.11,.34,0x493a2b);
+  legs.push(leg);
+ }
+ // belt pouch, apron patch and stitched voxel patches
+ addCube(body,-.20,.62,.08,.13,.18,.18,0x785b38);
+ addCube(body,.08,.72,.16,.16,.22,.035,accent);
+ return {root,body,arms,legs};
+}
+const villagers=[
+ {x:0,z:6.5,path:[[0,6.5],[0,2.4],[1.7,.4],[1.5,-3.2],[0,-5.8],[-1.4,-2],[0,2.4]],speed:.34,colors:[0x65734a,0xa88757,0x493729,0x8a7148]},
+ {x:-1,z:-5,path:[[-1,-5],[1.4,-2.4],[0,.8],[-1.3,3.3],[-.3,6.4],[-1,-5]],speed:.29,colors:[0x78533c,0xc09b68,0x493629,0x9c7544]},
+ {x:1.9,z:5.4,path:[[1.9,5.4],[2.5,3.7],[1.6,1.5],[2.2,-1],[1.9,5.4]],speed:.25,colors:[0x65705d,0x9b8057,0x493728,0xb28c55]},
+ {x:-2.2,z:1.6,path:[[-2.2,1.6],[-1.4,2.8],[-2.1,3.7],[-2.6,2.4],[-2.2,1.6]],speed:.18,colors:[0x8b6b43,0xa98c62,0x57402e,0x66553c]},
+ {x:6.8,z:-2.4,path:[[6.8,-2.4],[6.8,-.6],[7.6,.2],[7.7,-2.7],[6.8,-2.4]],speed:.20,colors:[0x706347,0xb19567,0x523c2b,0x82734b]},
+ {x:-6.3,z:4,path:[[-6.3,4],[-5.8,5.2],[-6.8,5.7],[-7,4.5],[-6.3,4]],speed:.14,colors:[0x6b5e47,0x9b8057,0x4c3b2b,0x98784a]}
+];
+for(const n of villagers){n.model=makePerson(...n.colors);n.distance=0}
+function routeLength(path){let total=0;for(let i=0;i<path.length-1;i++)total+=Math.hypot(path[i+1][0]-path[i][0],path[i+1][1]-path[i][1]);return total}
+for(const n of villagers)n.total=routeLength(n.path);
+
+// Voxel chickens peck and wander in little loops near houses.
+function chicken(x,z){
+ const g=new THREE.Group();scene.add(g);
+ addCube(g,0,.21,0,.34,.23,.26,0xd8cdb0);addCube(g,.16,.32,.015,.16,.17,.17,0xe8dec1);
+ addCube(g,.25,.28,.02,.12,.08,.10,0xc78339);addCube(g,.17,.43,0,.11,.08,.10,0xb95032);
+ addCube(g,-.04,.06,0,.08,.13,.08,0x8e6135);addCube(g,.08,.06,0,.08,.13,.08,0x8e6135);
+ addCube(g,-.14,.29,-.01,.11,.12,.14,0xd1c29d);
+ g.position.set(x,0,z);scene.add(g);return g;
+}
+const chickens=[chicken(-2.6,-1.3),chicken(2.8,-1.1),chicken(5.7,5.2),chicken(-5.8,-5.1)];
+// Small voxel birds cross the sky in loose groups.
+const birds=[];
+for(let i=0;i<5;i++){
+ const g=new THREE.Group();scene.add(g);
+ addCube(g,0,0,0,.38,.12,.16,0x383c32);
+ addCube(g,-.20,.06,0,.23,.07,.12,0x5f604a);
+ addCube(g,.20,.06,0,.23,.07,.12,0x5f604a);
+ birds.push({g,phase:i*.9});
+}
+
+// Camera stays at a steep isometric angle; drag rotates and pinch zooms.
+const initial={azimuth,pitch,zoom};
+function placeCamera(){
+ const radius=34,flat=radius*Math.cos(pitch);
+ camera.position.set(target.x+Math.sin(azimuth)*flat,target.y+Math.sin(pitch)*radius,target.z+Math.cos(azimuth)*flat);
+ camera.lookAt(target);
+ const h=38/zoom,w=h*camera.aspect;
+ camera.left=-w/2;camera.right=w/2;camera.top=h/2;camera.bottom=-h/2;camera.updateProjectionMatrix();
+}
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;placeCamera()}
+addEventListener("resize",resize,{passive:true});
+document.getElementById("plus").onclick=()=>{zoom=Math.min(1.65,zoom*1.16);placeCamera()};
+document.getElementById("minus").onclick=()=>{zoom=Math.max(.52,zoom/1.16);placeCamera()};
+document.getElementById("home").onclick=()=>{azimuth=initial.azimuth;pitch=initial.pitch;zoom=initial.zoom;placeCamera()};
+let pointers=new Map(),dragStart=null,pinchStart=null;
+renderer.domElement.addEventListener("pointerdown",e=>{
+ renderer.domElement.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===1)dragStart={x:e.clientX,y:e.clientY,az:azimuth};
+ if(pointers.size===2){const p=[...pointers.values()];pinchStart={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),zoom}}
+});
+renderer.domElement.addEventListener("pointermove",e=>{
+ if(!pointers.has(e.pointerId))return;
+ const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size>=2&&pinchStart){
+  const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+  zoom=THREE.MathUtils.clamp(pinchStart.zoom*d/pinchStart.d,.52,1.65);placeCamera();
+ }else if(dragStart){azimuth=dragStart.az+(e.clientX-dragStart.x)*.006;placeCamera()}
+});
+function release(e){pointers.delete(e.pointerId);if(pointers.size<2)pinchStart=null;if(!pointers.size)dragStart=null}
+renderer.domElement.addEventListener("pointerup",release);renderer.domElement.addEventListener("pointercancel",release);
+renderer.domElement.addEventListener("wheel",e=>{e.preventDefault();zoom=THREE.MathUtils.clamp(zoom*(e.deltaY<0?1.08:.92),.52,1.65);placeCamera()},{passive:false});
+placeCamera();
+
+// Soft vignette is intentionally minimal; the voxel world remains the focus.
+const clock=new THREE.Clock();
+function updateVillager(n,t){
+ const path=n.path,total=n.total,distance=(t*n.speed)%total;
+ let remain=distance,seg=0;
+ while(seg<path.length-2){
+  const len=Math.hypot(path[seg+1][0]-path[seg][0],path[seg+1][1]-path[seg][1]);
+  if(remain<=len)break;remain-=len;seg++;
+ }
+ const a=path[seg],c=path[seg+1],len=Math.hypot(c[0]-a[0],c[1]-a[1])||1,u=remain/len;
+ n.model.root.position.set(a[0]+(c[0]-a[0])*u,0,a[1]+(c[1]-a[1])*u);
+ n.model.root.rotation.y=Math.atan2(c[0]-a[0],c[1]-a[1]);
+ const step=Math.sin(t*n.speed*11);
+ n.model.legs[0].rotation.x=step*.48;n.model.legs[1].rotation.x=-step*.48;
+ n.model.arms[0].rotation.x=-step*.35;n.model.arms[1].rotation.x=step*.35;
+ n.model.body.position.y=Math.abs(step)*.035;
+}
+function animate(){
+ requestAnimationFrame(animate);const t=clock.getElapsedTime();
+ villagers.forEach(n=>updateVillager(n,t));
+ chickens.forEach((c,i)=>{c.position.x+=Math.sin(t*.55+i*2)*.0009;c.position.z+=Math.cos(t*.48+i)*.0012;c.rotation.y=Math.sin(t*.45+i)*.12;c.children[1].position.y=.32+Math.abs(Math.sin(t*3+i))*.035});
+ smoke.forEach(p=>{
+  const q=(t*.20+p.phase)%1;
+  p.g.position.set(p.c.x+Math.sin(t*.8+p.phase*7)*.12,p.c.y+q*1.65,p.c.z+Math.cos(t*.6+p.phase*8)*.10);
+  p.g.scale.setScalar(.65+q*.8);
+  p.g.children.forEach(m=>{m.material.opacity=(1-q)*.48});
+ });
+ swayObjects.forEach((g,i)=>{g.rotation.z=Math.sin(t*.65+i)*.012;g.rotation.x=Math.cos(t*.55+i)*.009});
+ birds.forEach((b,i)=>{b.g.position.set(Math.sin(t*.11+b.phase)*7,8+Math.sin(t*1.3+b.phase)*.12,Math.cos(t*.11+b.phase)*8);b.g.rotation.y=-t*.11;b.g.children[1].scale.y=.5+Math.abs(Math.sin(t*5+b.phase))*.8;b.g.children[2].scale.y=.5+Math.abs(Math.sin(t*5+b.phase+1))*.8});
  renderer.render(scene,camera);
 }
-frame();
+animate();
 </script>
 </body>
 </html>
