@@ -54,7 +54,7 @@ class Blocks{
  add(x,y,z,sx,sy,sz,color){this.items.push([x,y,z,sx,sy,sz,color])}
  build({cast=true,receive=true}={}){
   if(!this.items.length)return;
-  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,vertexColors:true}),this.items.length);
+  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),this.items.length);
   const o=new THREE.Object3D();
   for(let i=0;i<this.items.length;i++){
    const q=this.items[i];o.position.set(q[0],q[1],q[2]);o.scale.set(q[3],q[4],q[5]);o.updateMatrix();
