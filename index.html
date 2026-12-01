@@ -3,407 +3,269 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#66734e">
-<title>Memory Line — Aldeia Voxel</title>
+<meta name="theme-color" content="#68774f">
+<title>Memory Line — Campo Voxel</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87916c;color:#f1ecd9;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#7c8963;color:#f1ecd9;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
 #world{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
-.hud{position:fixed;z-index:3;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));padding:11px 14px;background:#24271cdd;border:1px solid #eee2c533;border-radius:7px;box-shadow:0 5px 18px #12150e44;pointer-events:none}
+.hud{position:fixed;z-index:3;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));padding:10px 13px;background:#24271cdd;border:1px solid #eee2c544;border-radius:7px;box-shadow:0 5px 18px #12150e44;pointer-events:none}
 .brand{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.sub{margin-top:3px;font-size:10px;color:#d0c7a8}
-.tools{position:fixed;z-index:4;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:7px}
+.tools{position:fixed;z-index:5;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:7px}
 button{width:42px;height:42px;background:#24271cdd;color:#f1ecd9;border:1px solid #eee2c544;border-radius:7px;font-size:20px;touch-action:manipulation}
-#help{position:fixed;z-index:3;left:50%;bottom:max(13px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 12px;border-radius:6px;background:#24271cbb;color:#eee7d1;font-size:10px;white-space:nowrap;pointer-events:none}
-@media(max-width:500px){.hud{padding:9px 11px}.tools{gap:5px}button{width:38px;height:38px}#help{font-size:9px}}
+#stick{position:fixed;z-index:5;left:max(22px,env(safe-area-inset-left));bottom:max(25px,env(safe-area-inset-bottom));width:142px;height:142px;border:1px solid #e5dfc877;border-radius:50%;background:#24271c99;touch-action:none}
+#knob{position:absolute;left:42px;top:42px;width:56px;height:56px;border-radius:50%;border:1px solid #eee2c588;background:#b3ba9866}
+#info{position:fixed;z-index:3;right:max(15px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));font-size:10px;line-height:1.55;text-align:right;letter-spacing:.06em;color:#f2f0ddcc;pointer-events:none}
+@media(max-width:500px){.hud{padding:9px 11px}.tools{gap:5px}button{width:38px;height:38px}#stick{width:132px;height:132px}#knob{left:38px;top:38px}#info{font-size:9px}}
 </style>
 </head>
 <body>
-<div id="world" aria-label="Aldeia medieval construída inteiramente de blocos"></div>
-<div class="hud"><div class="brand">Memory Line</div><div class="sub">Aldeia de barro · mundo voxel</div></div>
-<div class="tools"><button id="minus" aria-label="Afastar">−</button><button id="plus" aria-label="Aproximar">+</button><button id="home" aria-label="Restaurar câmera">⌂</button></div>
-<div id="help">Arraste para girar · Pinça ou botões para aproximar</div>
+<div id="world" aria-label="Mundo voxel amplo com veículo de reconhecimento controlável"></div>
+<div class="hud"><div class="brand">Memory Line</div><div class="sub">Campo aberto · mundo voxel</div></div>
+<div class="tools"><button id="minus" aria-label="Afastar câmera">−</button><button id="plus" aria-label="Aproximar câmera">+</button><button id="home" aria-label="Recentrar câmera">⌂</button></div>
+<div id="stick" aria-label="Analógico: empurre para dirigir e vire para orientar"><div id="knob"></div></div>
+<div id="info">ANALÓGICO: DIRIGIR E VIRAR<br>ARRASTE: GIRAR CÂMERA</div>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
-const host=document.getElementById("world");
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9ba17c);
-scene.fog=new THREE.Fog(0x9ba17c,32,68);
-const camera=new THREE.OrthographicCamera(-16,16,32,-32,.1,140);
-let azimuth=.72,pitch=1.02,zoom=.86;
-const target=new THREE.Vector3(0,0,0);
+const mount=document.getElementById("world"),scene=new THREE.Scene();
+scene.background=new THREE.Color(0xa6ae83);scene.fog=new THREE.Fog(0xa6ae83,55,105);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"high-performance"});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
-renderer.setSize(innerWidth,innerHeight);
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.12;
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-host.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
+const camera=new THREE.OrthographicCamera(-16,16,32,-32,.1,180);scene.add(camera);
+scene.add(new THREE.HemisphereLight(0xffedc8,0x59684a,1.6));
+const sun=new THREE.DirectionalLight(0xffe2ac,2.25);sun.position.set(-22,35,18);sun.castShadow=true;
+sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-32;sun.shadow.camera.right=32;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.bias=-.0004;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xd8e7ff,.55);fill.position.set(18,18,-20);scene.add(fill);
 
-scene.add(new THREE.HemisphereLight(0xffe7c1,0x5a6545,1.25));
-const sun=new THREE.DirectionalLight(0xffd99b,2.05);
-sun.position.set(-12,25,11);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
-sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;
-sun.shadow.bias=-.0003;scene.add(sun);
-const fill=new THREE.DirectionalLight(0xc8d6ff,.42);fill.position.set(15,11,-10);scene.add(fill);
-
-class Blocks{
+class VoxelBatch{
  constructor(){this.items=[]}
  add(x,y,z,sx,sy,sz,color){this.items.push([x,y,z,sx,sy,sz,color])}
- build({cast=true,receive=true}={}){
+ build(cast=false,receive=true){
   if(!this.items.length)return;
-  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),this.items.length);
-  const o=new THREE.Object3D();
-  for(let i=0;i<this.items.length;i++){
-   const q=this.items[i];o.position.set(q[0],q[1],q[2]);o.scale.set(q[3],q[4],q[5]);o.updateMatrix();
-   mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,new THREE.Color(q[6]));
-  }
-  mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-  mesh.castShadow=cast;mesh.receiveShadow=receive;scene.add(mesh);return mesh;
+  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),this.items.length),o=new THREE.Object3D();
+  for(let i=0;i<this.items.length;i++){const q=this.items[i];o.position.set(q[0],q[1],q[2]);o.scale.set(q[3],q[4],q[5]);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,new THREE.Color(q[6]))}
+  mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=cast;mesh.receiveShadow=receive;scene.add(mesh);return mesh;
  }
 }
-const groundBlocks=new Blocks(),village=new Blocks();
-const b=.32;
-const rand=(x,z)=>{const n=Math.sin(x*127.1+z*311.7+71.3)*43758.5453;return n-Math.floor(n)};
-function block(x,y,z,color,sx=b,sy=b,sz=b){village.add(x,y,z,sx,sy,sz,color)}
-function groundTile(x,z,color,y=0){groundBlocks.add(x,y-.18,z,.4,.36,.4,color)}
-const grass=[0x647b48,0x6b804b,0x71854e,0x617544,0x778753,0x596e40];
-const dirt=[0x927448,0x9b7b4c,0x876a42,0xa18452];
-for(let iz=0;iz<70;iz++)for(let ix=0;ix<55;ix++){
- const x=-10.8+ix*.4,z=-13.8+iz*.4;
- const noise=(Math.sin(x*.73+z*.38)+Math.cos(z*.57-x*.31))*.035;
- const wave=Math.round(noise/.08)*.08;
- const roadX=Math.sin(z*.15)*.55;
- const plaza=Math.abs(x)<2.15&&Math.abs(z)<2.0;
- const road=Math.abs(x-roadX)<.72||plaza||
-   (z>4&&z<7.2&&Math.abs(x+3.4)<.65)||(z>-8&&z<-5&&Math.abs(x-3.4)<.65);
- const stream=Math.abs(x+9.35)<.56;
- if(stream)groundTile(x,z,[0x537f82,0x5c8b87,0x648f88][Math.floor(rand(ix,iz)*3)],.03+rand(ix+8,iz)*.035);
- else if(road)groundTile(x,z,dirt[Math.floor(rand(ix,iz)*dirt.length)],wave);
- else groundTile(x,z,grass[Math.floor(rand(ix,iz)*grass.length)],wave);
+const ground=new VoxelBatch(),nature=new VoxelBatch(),step=.5;
+const noise=(x,z)=>{const n=Math.sin(x*127.1+z*311.7+71.3)*43758.5453;return n-Math.floor(n)};
+function addVoxel(batch,x,y,z,color,sx=step,sy=step,sz=step){batch.add(x,y,z,sx,sy,sz,color)}
+const greens=[0x71834e,0x788953,0x657b48,0x829056,0x6b804a,0x75844e,0x687b49];
+const browns=[0x947548,0x9d8050,0x876b42,0xa58a57];
+for(let iz=0;iz<104;iz++)for(let ix=0;ix<104;ix++){
+ const x=-25.75+ix*step,z=-25.75+iz*step;
+ const roadX=3.8*Math.sin(z*.075)+1.5*Math.sin(z*.19);
+ const path=Math.abs(x-roadX)<1.15||(Math.abs(z+5)<.9&&x>-8&&x<7);
+ const stream=Math.abs(x+16.5)<.85&&z>-23&&z<23;
+ const plaza=Math.abs(x)<2.1&&Math.abs(z)<2.1;
+ const c=stream?[0x59878a,0x649598,0x6b9b9d][Math.floor(noise(ix,iz)*3)]:path||plaza?browns[Math.floor(noise(ix+7,iz)*browns.length)]:greens[Math.floor(noise(ix,iz+9)*greens.length)];
+ addVoxel(ground,x,-.18,z,c,.5,.36,.5);
 }
-groundBlocks.build({cast:false,receive:true});
-
-// Raised banks, stepping stones and a voxel plank bridge over the village stream.
-for(let z=-13;z<14;z+=.4){
- for(const side of [-1,1]){
-  block(-9.35+side*.62,.13,z,0x86754e,.22,.22,.4);
-  if(Math.abs(z)<1.2)block(-9.35+side*.22,.17,z,0x766047,.4,.12,.36);
+// Voxel banks and stepping slabs follow the creek.
+for(let z=-23;z<=23;z+=.5){
+ for(const s of [-1,1]){
+  addVoxel(nature,-16.5+s*1.0,.12,z,0x8b7954,.3,.24,.5);
+  addVoxel(nature,-16.5+s*1.35,.08,z,0x6e8050,.35,.16,.5);
  }
 }
-for(let i=0;i<6;i++)block(-10.1+i*.32,.22,0,0x755b3c,.3,.16,1.8);
+for(let i=0;i<7;i++)addVoxel(nature,-18.1+i*.5,.19,0,0x80623e,.46,.18,2.0);
 
-// Houses: voxel foundations, timber frames, mud walls, deep windows and stepped roofs.
-function house(cx,cz,palette,seed){
- const wall=palette.wall,wood=palette.wood,roof=palette.roof,door=palette.door;
- for(let ix=0;ix<8;ix++)for(let iz=0;iz<8;iz++)
-  block(cx+(ix-3.5)*b,.18,cz+(iz-3.5)*b,((ix+iz)%3===0?0x77715b:0x625d4b),b,b,b);
- for(let r=0;r<7;r++){
-  for(let i=0;i<8;i++){
-   const front=i,back=i;
-   const doorGap=r<3&&(i===3||i===4);
-   const windowGap=r>=3&&r<=4&&(i===1||i===2);
-   if(!doorGap&&!windowGap){
-    const variation=rand(i+seed,r+seed)>.76?0.88:1;
-    block(cx+(i-3.5)*b,(r+.5)*b,cz+1.4,wall,b,b,b);
-    block(cx+(i-3.5)*b,(r+.5)*b,cz-1.4,wall,b,b,b);
-   }
-   if(i===0||i===7){
-    block(cx-1.4,(r+.5)*b,cz+(i-3.5)*b,wall,b,b,b);
-    block(cx+1.4,(r+.5)*b,cz+(i-3.5)*b,wall,b,b,b);
-   }
+// A wide, uneven voxel ridge bounds the view without enclosing the map.
+for(let x=-25;x<=25;x+=.5){
+ const h=1.2+Math.floor(noise(x,11)*5)*.5;
+ for(let y=.25;y<h;y+=.5){addVoxel(nature,x,y,-25.5,0x596c43,.5,.5,.5);addVoxel(nature,x,y,25.5,0x596c43,.5,.5,.5)}
+}
+for(let z=-25;z<=25;z+=.5){
+ const h=1.0+Math.floor(noise(19,z)*5)*.5;
+ for(let y=.25;y<h;y+=.5){addVoxel(nature,-25.5,y,z,0x596c43,.5,.5,.5);addVoxel(nature,25.5,y,z,0x596c43,.5,.5,.5)}
+}
+// Hills are stair-stepped layers of cubes.
+function hill(cx,cz,rings,base){
+ for(let layer=0;layer<rings;layer++){
+  const radius=(rings-layer)*.5;
+  for(let x=-radius;x<=radius;x+=.5)for(let z=-radius;z<=radius;z+=.5){
+   if(Math.max(Math.abs(x),Math.abs(z))>radius-.1)continue;
+   addVoxel(nature,cx+x,base+layer*.5,cz+z,[0x657749,0x71824a,0x7a884c][layer%3],.5,.5,.5);
   }
  }
- // Rebuild visual timber posts and lintels as contrasting voxel seams.
- for(const sx of [-1.4,1.4])for(let r=0;r<8;r++)block(cx+sx,(r+.5)*b,cz+1.57,wood,.13,b,.12);
- for(let i=0;i<8;i++)block(cx+(i-3.5)*b,2.42,cz+1.57,wood,b,.16,.12);
- // Door set into the front wall, with a tiny block handle.
- for(let r=0;r<3;r++)for(let i=3;i<=4;i++)block(cx+(i-3.5)*b,(r+.5)*b,cz+1.59,door,b,b,.09);
- block(cx+.27,.68,cz+1.66,0xc19a4c,.07,.07,.05);
- // Windows, shutters, sill and lintel.
- for(const wx of [-.84,.84]){
-  block(cx+wx,1.43,cz+1.59,0x263637,.40,.49,.08);
-  block(cx+wx-.24,1.43,cz+1.65,wood,.08,.64,.1);
-  block(cx+wx+.24,1.43,cz+1.65,wood,.08,.64,.1);
-  block(cx+wx,1.78,cz+1.65,wood,.54,.08,.1);
-  block(cx+wx,1.08,cz+1.65,wood,.54,.08,.1);
-  block(cx+wx-.30,1.42,cz+1.69,0x8b6740,.22,.42,.11);
- }
- // Stepped, completely cubic gabled roof.
- for(let d=0;d<5;d++){
-  const yy=2.68+d*.32,off=1.55-d*.32;
-  for(let ix=-5;ix<=5;ix++){
-   const xx=cx+ix*.32;
-   block(xx,yy,cz+off,roof,.35,.34,.42);
-   block(xx,yy,cz-off,roof,.35,.34,.42);
-  }
- }
- // Alternating thatch highlights and edge fascia.
- for(let ix=-5;ix<=5;ix++)for(const side of [-1,1]){
-  if((ix+seed)%3===0)block(cx+ix*.32,2.72,cz+side*1.62,0xb18a4f,.27,.12,.16);
- }
- // Little chimney stack and voxel smoke source.
- const chimX=cx+.93,chimZ=cz-.62;
- for(let r=0;r<4;r++)block(chimX,3.56+r*.32,chimZ,0x6f4f39,.38,.34,.38);
- block(chimX,4.18,chimZ,0x3e392e,.48,.12,.48);
- chimneys.push({x:chimX,z:chimZ,y:4.28});
- // Small stoop, stacked firewood and a clay pot.
- for(let i=0;i<3;i++)block(cx-.95+i*.25,.18,cz+1.91,0x806845,.24,.20,.4);
- block(cx-1.00,.36,cz+1.82,0x57402b,.24,.20,.24);
- block(cx-1.00,.57,cz+1.82,0x675035,.18,.22,.18);
 }
-const chimneys=[];
-house(-4.25,-7,{wall:0xa3926b,wood:0x513c29,roof:0x594832,door:0x63452f},1);
-house(4.25,-7,{wall:0x867a59,wood:0x4b3828,roof:0x684a31,door:0x59402d},4);
-house(-4.25,0,{wall:0x958264,wood:0x60452d,roof:0x735331,door:0x67452f},7);
-house(4.25,0,{wall:0x9a8b69,wood:0x513b28,roof:0x594431,door:0x704d32},10);
-house(-4.25,7,{wall:0x86785a,wood:0x59402c,roof:0x7d5736,door:0x59412e},13);
-house(4.25,7,{wall:0xa29472,wood:0x5a432d,roof:0x61472f,door:0x674730},16);
+hill(-21,-15,5,.15);hill(20,-19,4,.15);hill(19,19,5,.15);hill(-21,18,4,.15);
 
-// Voxel well, timber canopy, buckets and bright water blocks.
-for(let i=0;i<8;i++){
- const a=i*Math.PI/4, x=Math.round(Math.cos(a)*.65/.32)*.32,z=Math.round(Math.sin(a)*.65/.32)*.32;
- block(x,.28,z,0x77745e,.35,.42,.35);
- block(x,.62,z,0x8b866c,.35,.28,.35);
-}
-for(let y=0;y<2;y++)for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)
- if(Math.abs(x)===1||Math.abs(z)===1)block(x*.32,.76+y*.32,z*.32,0x514d3d,.32,.32,.32);
-block(0,.78,0,0x385d61,.48,.12,.48);
-block(-.72,1.28,0,0x583f2b,.16,1.15,.16);block(.72,1.28,0,0x583f2b,.16,1.15,.16);
-block(0,1.98,0,0x65492e,1.8,.16,.3);
-block(0,2.18,0,0x825b34,1.42,.28,.32);
-
-// Market stalls: block-built awnings, produce crates and vegetables.
-function stall(x,z,cloth){
- for(const dx of [-.75,.75])for(const dz of [-.55,.55])block(x+dx,1,z+dz,0x59422d,.14,1.8,.14);
- for(let ix=-3;ix<=3;ix++)for(let iz=-2;iz<=2;iz++)block(x+ix*.25,1.95,z+iz*.25,cloth,.26,.20,.26);
- for(let i=0;i<4;i++){
-  block(x-.62+i*.38,.55,z+.30,0x704a2d,.32,.48,.38);
-  for(let j=0;j<3;j++)block(x-.62+i*.38,.88,z+.30+(j-1)*.09,[0x9d5737,0x82904d,0xb08b3e][(i+j)%3],.13,.13,.13);
- }
-}
-stall(-1.5,-2.6,0xb68b52);stall(1.5,2.7,0x8c7350);
-
-// Farm beds and voxel crops on the southeast edge.
-for(let row=0;row<5;row++)for(let col=0;col<7;col++){
- const x=6.3+col*.32,z=-1.6+row*.32;
- block(x,.08,z,0x57472f,.30,.12,.30);
- block(x,.30,z,0x648044,.16,.36,.16);
- block(x-.10,.38,z+.05,0x82964a,.12,.16,.12);
-}
-for(let z=-2;z<.3;z+=.8)for(let side of [-1,1]){
- block(6.1,.22,z,0x61472d,.12,.44,.12);block(8.65,.22,z,0x61472d,.12,.44,.12);
- block(6.1+side*.0,.44,z+.2,0x75583a,.08,.08,.58);
-}
-
-// VoXel trees with chunky layered canopies.
-const swayObjects=[];
-function tree(x,z,seed){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const trunkColors=[0x573b27,0x68452b,0x755033];
- for(let y=0;y<5;y++)addCube(g,0,.16+y*.32,0,.34,.34,.34,trunkColors[y%3]);
- for(let layer=0;layer<4;layer++){
-  const radius=2-layer*.32,yy=1.58+layer*.32;
-  for(let ix=-3;ix<=3;ix++)for(let iz=-3;iz<=3;iz++){
-   if(Math.abs(ix)*.32<=radius&&Math.abs(iz)*.32<=radius&&rand(ix+seed,iz+layer)>.14)
-    addCube(g,ix*.32,yy,iz*.32,.35,.35,.35,[0x42663b,0x4d7541,0x5a8045,0x69884a][Math.floor(rand(ix+3,iz+seed)*4)]);
-  }
- }
- swayObjects.push(g);
-}
-function addCube(parent,x,y,z,sx,sy,sz,color){
- const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,roughness:1}));
+// Cube-built trees with stepped crowns and block trunks.
+const treeGroups=[];
+function cube(parent,x,y,z,sx,sy,sz,color,material=null){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material||new THREE.MeshStandardMaterial({color,roughness:1}));
  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
 }
-tree(-8.1,-10,4);tree(8.2,-10,8);tree(-8.2,10,11);tree(8.1,10,16);
-tree(-7.5,3,21);tree(7.7,-2,24);
-
-// Fence lines, stacked logs and scattered voxel bundles.
-for(let z=-3;z<=3;z+=.64){
- block(8.9,.35,z,0x67492d,.15,.70,.15);
- block(8.9,.60,z+.3,0x755638,.88,.12,.13);
- block(8.9,.38,z+.3,0x755638,.88,.12,.13);
+function tree(x,z,seed){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ for(let y=0;y<5;y++)cube(g,0,.25+y*.5,0,.48,.5,.48,[0x63452d,0x714d31,0x795235][y%3]);
+ for(let layer=0;layer<5;layer++){
+  const r=2.0-layer*.28,yy=2.5+layer*.42;
+  for(let ix=-4;ix<=4;ix++)for(let iz=-4;iz<=4;iz++){
+   const dx=ix*.42,dz=iz*.42;
+   if(Math.max(Math.abs(dx),Math.abs(dz))<r&&noise(ix+seed,iz+layer)>.16)
+    cube(g,dx,yy,dz,.46,.46,.46,[0x42653b,0x4b7140,0x557b43,0x628348][Math.floor(noise(ix+8,iz+seed)*4)]);
+  }
+ }
+ treeGroups.push(g);
 }
-for(let i=0;i<6;i++){
- block(-6.6+i*.32,.18,2.8,0x705238,.29,.18,.28);
- block(-6.6+i*.32,.35,2.8,0x896242,.23,.15,.23);
-}
+for(const p of [[-22,-21],[-18,-10],[-23,2],[-20,14],[-12,22],[-9,-22],[-4,22],[4,-22],[10,22],[17,-22],[22,-8],[22,7],[14,15],[8,10],[-10,10],[2,14]])tree(p[0],p[1],p[0]*4+p[1]);
 
-// Small voxel cart with block wheels and sacks, beside the square.
-for(let x=-1;x<=1;x++)block(2.9,.58,3.55+x*.32,0x68482d,.30,.46,.30);
-block(2.9,.36,3.55,0x4b3928,1.18,.13,.75);
-for(const x of [2.42,3.38])for(const z of [3.25,3.85]){
- for(let i=0;i<4;i++)block(x+(i%2)*.06,.23+Math.floor(i/2)*.22,z,0x392f25,.17,.17,.17);
-}
-for(let i=0;i<4;i++)block(2.55+i*.22,.95,3.55,[0x83754f,0x8c7f58,0x736a4e,0x92835e][i],.28,.26,.28);
-
-// Lanterns and a tiny forge glow in the blacksmith corner.
-for(const p of [[-5.9,-2.1],[5.9,2.2],[0,4.1]]){
- block(p[0],1.9,p[1],0x543d29,.12,2.2,.12);
- block(p[0],3.05,p[1],0x483a2d,.42,.12,.42);
- block(p[0],2.82,p[1],0xf2b34c,.20,.24,.20);
- block(p[0],2.82,p[1],0xffd67a,.10,.25,.10);
-}
-for(let i=0;i<4;i++)block(5.2+i*.12,.25,1.6,0xc16d31,.12,.12,.12);
-
-// Extra voxel tufts, stones and mushrooms fill the empty ground without smooth shapes.
-for(let i=0;i<180;i++){
- const x=-10+rand(i,4)*20,z=-13+rand(7,i)*26;
- if(Math.abs(x)<6&&Math.abs(z)<9)continue;
- const r=rand(i*2,9);
+// Low block shrubs, rocks and grass clumps make the larger ground feel populated.
+for(let i=0;i<380;i++){
+ const x=-24+noise(i,4)*48,z=-24+noise(7,i)*48;
+ if(Math.abs(x)<5&&Math.abs(z)<6)continue;
+ if(Math.abs(x+16.5)<2&&Math.abs(z)<23)continue;
+ const r=noise(i*2,9);
  if(r<.52){
-  block(x,.12,z,grass[Math.floor(r*grass.length)],.12,.24,.12);
-  block(x+.10,.21,z+.06,0x83934b,.12,.18,.12);
- }else if(r<.8){
-  block(x,.10,z,0x817d63,.22,.18,.22);
- }else{
-  block(x,.11,z,0x9f704d,.10,.22,.10);block(x,.23,z,0xc5a16a,.18,.08,.18);
+  addVoxel(nature,x,.14,z,greens[Math.floor(r*greens.length)],.16,.28,.16);
+  addVoxel(nature,x+.12,.25,z+.08,0x91a151,.12,.20,.12);
+ }else if(r<.82)addVoxel(nature,x,.12,z,0x777760,.25,.22,.25);
+ else{
+  addVoxel(nature,x,.11,z,0x986b49,.12,.22,.12);
+  addVoxel(nature,x,.23,z,0xc19b61,.21,.08,.21);
  }
 }
-village.build({cast:true,receive:true});
+ground.build(false,true);nature.build(true,true);
 
-// Animated smoke: puffy voxel cubes drift from the chimneys.
-const smoke=[];
-const smokeMat=new THREE.MeshStandardMaterial({color:0xb7b5a8,transparent:true,opacity:.55,roughness:1});
-for(const c of chimneys)for(let i=0;i<6;i++){
- const g=new THREE.Group();scene.add(g);
- for(let j=0;j<4;j++){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(.19,.19,.19),smokeMat.clone());
-  m.position.set((j%2)*.16,.08+Math.floor(j/2)*.12,Math.floor(j/2)*.12);g.add(m);
+// A few voxel reeds sway beside the creek.
+const reeds=[];
+for(let i=0;i<55;i++){
+ const x=-18+noise(i,4)*3,z=-22+noise(i,2)*44;
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ cube(g,0,.23,0,.11,.46,.11,0x687b42);
+ cube(g,.09,.47,0,.11,.24,.11,0x8d9c4b);
+ reeds.push(g);
+}
+
+// The controllable tracked reconnaissance vehicle, entirely block-built.
+// Its rotating upper unit is a camera/sensor module, with no cannon or firing system.
+const vehicle=new THREE.Group();scene.add(vehicle);vehicle.position.set(0,0,4);vehicle.rotation.y=Math.PI;
+const hull=new THREE.Group();vehicle.add(hull);
+const greenA=0x536346,greenB=0x65734c,greenC=0x74805a,metal=0x343a35,edge=0x41483f;
+cube(hull,0,.68,0,2.9,.72,4.25,greenA);
+cube(hull,0,1.10,-.18,2.55,.42,3.58,greenB);
+cube(hull,0,1.35,.72,2.18,.20,1.24,greenC);
+for(let side of [-1,1]){
+ cube(hull,side*1.50,.35,0,.42,.86,4.45,metal);
+ cube(hull,side*1.52,.32,0,.47,.40,3.90,edge);
+ // Individual square tread links around the track loop.
+ for(let i=0;i<13;i++){
+  const z=-1.86+i*.31;
+  cube(hull,side*1.54,.87,z,.42,.24,.28,(i%3===0?0x55584e:0x464b43));
+  cube(hull,side*1.54,-.05,z,.42,.20,.28,(i%3===0?0x55584e:0x464b43));
  }
- smoke.push({g,c,phase:i/6});
-}
-
-// Animated voxel people with routes, jobs and readable silhouettes.
-function makePerson(clothes,skin,hair,accent){
- const root=new THREE.Group();scene.add(root);
- const body=new THREE.Group();root.add(body);
- const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:1});
- const tunic=mat(clothes),skinM=mat(skin),hairM=mat(hair),trim=mat(accent),trouser=mat(0x4a4437);
- addCube(body,0,.68,0,.38,.48,.28,clothes);
- addCube(body,0,.97,0,.34,.12,.29,accent);
- addCube(body,0,1.10,0,.29,.30,.28,skin);
- addCube(body,-.12,1.13,.035,.08,.20,.04,hair);addCube(body,.12,1.13,.035,.08,.20,.04,hair);
- addCube(body,0,1.27,0,.36,.10,.34,accent);
- addCube(body,0,1.35,-.02,.25,.10,.25,hair);
- addCube(body,0,.43,0,.40,.08,.30,accent);
- const arms=[];
- for(const side of [-1,1]){
-  const arm=new THREE.Group();arm.position.set(side*.25,.83,0);body.add(arm);
-  addCube(arm,0,-.15,0,.17,.32,.20,clothes);
-  addCube(arm,0,-.34,.015,.13,.12,.15,skinM.color.getHex());
-  addCube(arm,side*.02,-.41,.04,.14,.08,.16,skin);
-  arms.push(arm);
+ for(let i=0;i<4;i++){
+  const z=-1.38+i*.92;
+  cube(hull,side*1.77,.40,z,.12,.48,.48,0x77745d);
+  cube(hull,side*1.84,.40,z,.06,.20,.20,0xa4976f);
  }
- const legs=[];
- for(const side of [-1,1]){
-  const leg=new THREE.Group();leg.position.set(side*.11,.42,0);body.add(leg);
-  addCube(leg,0,-.18,0,.17,.38,.22,0x514838);
-  addCube(leg,0,-.38,.055,.22,.11,.34,0x493a2b);
-  legs.push(leg);
+ for(let end of [-1,1])for(let j=0;j<3;j++){
+  cube(hull,side*1.53,.20+j*.24,end*1.98,.42,.20,.25,0x4a4e45);
  }
- // belt pouch, apron patch and stitched voxel patches
- addCube(body,-.20,.62,.08,.13,.18,.18,0x785b38);
- addCube(body,.08,.72,.16,.16,.22,.035,accent);
- return {root,body,arms,legs};
 }
-const villagers=[
- {x:0,z:6.5,path:[[0,6.5],[0,2.4],[1.7,.4],[1.5,-3.2],[0,-5.8],[-1.4,-2],[0,2.4]],speed:.34,colors:[0x65734a,0xa88757,0x493729,0x8a7148]},
- {x:-1,z:-5,path:[[-1,-5],[1.4,-2.4],[0,.8],[-1.3,3.3],[-.3,6.4],[-1,-5]],speed:.29,colors:[0x78533c,0xc09b68,0x493629,0x9c7544]},
- {x:1.9,z:5.4,path:[[1.9,5.4],[2.5,3.7],[1.6,1.5],[2.2,-1],[1.9,5.4]],speed:.25,colors:[0x65705d,0x9b8057,0x493728,0xb28c55]},
- {x:-2.2,z:1.6,path:[[-2.2,1.6],[-1.4,2.8],[-2.1,3.7],[-2.6,2.4],[-2.2,1.6]],speed:.18,colors:[0x8b6b43,0xa98c62,0x57402e,0x66553c]},
- {x:6.8,z:-2.4,path:[[6.8,-2.4],[6.8,-.6],[7.6,.2],[7.7,-2.7],[6.8,-2.4]],speed:.20,colors:[0x706347,0xb19567,0x523c2b,0x82734b]},
- {x:-6.3,z:4,path:[[-6.3,4],[-5.8,5.2],[-6.8,5.7],[-7,4.5],[-6.3,4]],speed:.14,colors:[0x6b5e47,0x9b8057,0x4c3b2b,0x98784a]}
-];
-for(const n of villagers){n.model=makePerson(...n.colors);n.distance=0}
-function routeLength(path){let total=0;for(let i=0;i<path.length-1;i++)total+=Math.hypot(path[i+1][0]-path[i][0],path[i+1][1]-path[i][1]);return total}
-for(const n of villagers)n.total=routeLength(n.path);
+// Rear deck, voxel vents, headlights, hatches and side panels.
+for(let i=0;i<6;i++)cube(hull,-.72+i*.29,1.34,-1.12,.17,.06,.54,0x3e473a);
+for(let side of [-1,1]){
+ cube(hull,side*1.31,.96,1.70,.20,.20,.22,0xc4a35f);
+ cube(hull,side*1.33,.90,-1.78,.18,.16,.20,0x9b4d37);
+ for(let i=0;i<4;i++)cube(hull,side*1.30,.93,-.92+i*.42,.14,.12,.26,[0x786846,0x8c7750,0x594d37,0x86754c][i]);
+}
+// Rotating armored observation module. Its glass blocks point toward camera direction.
+const sensor=new THREE.Group();hull.add(sensor);sensor.position.set(0,1.52,-.18);
+cube(sensor,0,.18,0,1.72,.62,1.65,0x596848);
+cube(sensor,0,.52,-.10,1.42,.16,1.32,0x6f7a55);
+for(const side of [-1,1]){
+ cube(sensor,side*.88,.15,0,.22,.44,1.40,0x48543f);
+ cube(sensor,side*.95,.22,.48,.10,.20,.32,0xb7a675);
+}
+// Observation glass and voxel periscope cap.
+cube(sensor,-.30,.18,.84,.38,.22,.08,0x8bb0a5);
+cube(sensor,.30,.18,.84,.38,.22,.08,0x8bb0a5);
+cube(sensor,0,.72,-.22,.36,.25,.38,0x3d493b);
+cube(sensor,0,.88,-.22,.20,.08,.22,0xd1bd77);
+// Top access hatch and block handles.
+cube(sensor,-.43,.70,-.18,.46,.10,.52,0x4f5e45);
+cube(sensor,-.43,.78,-.18,.18,.08,.12,0x958b65);
+cube(sensor,.52,.61,-.53,.16,.16,.16,0xc8ae6e);
+// Small marker lamps.
+for(const side of [-1,1])cube(hull,side*.96,1.42,1.52,.18,.10,.12,0xf0cc70);
 
-// Voxel chickens peck and wander in little loops near houses.
-function chicken(x,z){
- const g=new THREE.Group();scene.add(g);
- addCube(g,0,.21,0,.34,.23,.26,0xd8cdb0);addCube(g,.16,.32,.015,.16,.17,.17,0xe8dec1);
- addCube(g,.25,.28,.02,.12,.08,.10,0xc78339);addCube(g,.17,.43,0,.11,.08,.10,0xb95032);
- addCube(g,-.04,.06,0,.08,.13,.08,0x8e6135);addCube(g,.08,.06,0,.08,.13,.08,0x8e6135);
- addCube(g,-.14,.29,-.01,.11,.12,.14,0xd1c29d);
- g.position.set(x,0,z);scene.add(g);return g;
-}
-const chickens=[chicken(-2.6,-1.3),chicken(2.8,-1.1),chicken(5.7,5.2),chicken(-5.8,-5.1)];
-// Small voxel birds cross the sky in loose groups.
-const birds=[];
-for(let i=0;i<5;i++){
- const g=new THREE.Group();scene.add(g);
- addCube(g,0,0,0,.38,.12,.16,0x383c32);
- addCube(g,-.20,.06,0,.23,.07,.12,0x5f604a);
- addCube(g,.20,.06,0,.23,.07,.12,0x5f604a);
- birds.push({g,phase:i*.9});
-}
+// Rotating block mast is only an observation device.
+const mast=new THREE.Group();sensor.add(mast);mast.position.set(0,.95,-.22);
+cube(mast,0,.08,0,.22,.16,.22,0x333d35);
+cube(mast,0,.28,0,.18,.22,.18,0xa9b69a);
+cube(mast,0,.44,0,.30,.12,.30,0x849574);
+cube(mast,0,.45,.18,.13,.10,.10,0x9fc2bc);
 
-// Camera stays at a steep isometric angle; drag rotates and pinch zooms.
-const initial={azimuth,pitch,zoom};
+// Follow camera keeps a high tilted/isometric angle and lets the user orbit.
+let cameraAz=.28,cameraZoom=1;
+const camTarget=new THREE.Vector3();
 function placeCamera(){
- const radius=34,flat=radius*Math.cos(pitch);
- camera.position.set(target.x+Math.sin(azimuth)*flat,target.y+Math.sin(pitch)*radius,target.z+Math.cos(azimuth)*flat);
- camera.lookAt(target);
- const h=38/zoom,w=h*camera.aspect;
+ const radius=25,cameraY=23;
+ camTarget.set(vehicle.position.x,.4,vehicle.position.z);
+ camera.position.set(vehicle.position.x+Math.sin(cameraAz)*radius,vehicle.position.y+cameraY,vehicle.position.z+Math.cos(cameraAz)*radius);
+ camera.lookAt(camTarget);
+ const h=30/cameraZoom,w=h*camera.aspect;
  camera.left=-w/2;camera.right=w/2;camera.top=h/2;camera.bottom=-h/2;camera.updateProjectionMatrix();
 }
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;placeCamera()}
 addEventListener("resize",resize,{passive:true});
-document.getElementById("plus").onclick=()=>{zoom=Math.min(1.65,zoom*1.16);placeCamera()};
-document.getElementById("minus").onclick=()=>{zoom=Math.max(.52,zoom/1.16);placeCamera()};
-document.getElementById("home").onclick=()=>{azimuth=initial.azimuth;pitch=initial.pitch;zoom=initial.zoom;placeCamera()};
-let pointers=new Map(),dragStart=null,pinchStart=null;
+
+// Touch joystick: Y drives; X steers. Keyboard works on desktop.
+const stick=document.getElementById("stick"),knob=document.getElementById("knob"),input={x:0,y:0};let stickId=null;
+function readStick(e){
+ const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,lim=r.width*.34,d=Math.hypot(dx,dy),scale=d>lim?lim/d:1;
+ input.x=dx*scale/lim;input.y=dy*scale/lim;knob.style.transform="translate("+dx*scale+"px,"+dy*scale+"px)";
+}
+stick.addEventListener("pointerdown",e=>{e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(e.pointerId);readStick(e)});
+stick.addEventListener("pointermove",e=>{if(e.pointerId===stickId)readStick(e)});
+function endStick(e){if(e.pointerId!==stickId)return;stickId=null;input.x=0;input.y=0;knob.style.transform="translate(0,0)"}
+stick.addEventListener("pointerup",endStick);stick.addEventListener("pointercancel",endStick);
+const keys=new Set();addEventListener("keydown",e=>keys.add(e.key.toLowerCase()));addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));addEventListener("blur",()=>keys.clear());
+
+// Drag rotates the view; pinch and wheel zoom. Sensor turns toward the camera.
+let pointers=new Map(),drag=null,pinch=null;
 renderer.domElement.addEventListener("pointerdown",e=>{
  renderer.domElement.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(pointers.size===1)dragStart={x:e.clientX,y:e.clientY,az:azimuth};
- if(pointers.size===2){const p=[...pointers.values()];pinchStart={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),zoom}}
+ if(pointers.size===1)drag={x:e.clientX,az:cameraAz};
+ if(pointers.size===2){const p=[...pointers.values()];pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),zoom:cameraZoom}}
 });
 renderer.domElement.addEventListener("pointermove",e=>{
  if(!pointers.has(e.pointerId))return;
- const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(pointers.size>=2&&pinchStart){
-  const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
-  zoom=THREE.MathUtils.clamp(pinchStart.zoom*d/pinchStart.d,.52,1.65);placeCamera();
- }else if(dragStart){azimuth=dragStart.az+(e.clientX-dragStart.x)*.006;placeCamera()}
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size>=2&&pinch){const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);cameraZoom=THREE.MathUtils.clamp(pinch.zoom*d/pinch.d,.65,1.8)}
+ else if(drag)cameraAz=drag.az+(e.clientX-drag.x)*.006;
 });
-function release(e){pointers.delete(e.pointerId);if(pointers.size<2)pinchStart=null;if(!pointers.size)dragStart=null}
+function release(e){pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;if(!pointers.size)drag=null}
 renderer.domElement.addEventListener("pointerup",release);renderer.domElement.addEventListener("pointercancel",release);
-renderer.domElement.addEventListener("wheel",e=>{e.preventDefault();zoom=THREE.MathUtils.clamp(zoom*(e.deltaY<0?1.08:.92),.52,1.65);placeCamera()},{passive:false});
-placeCamera();
+renderer.domElement.addEventListener("wheel",e=>{e.preventDefault();cameraZoom=THREE.MathUtils.clamp(cameraZoom*(e.deltaY<0?1.1:.91),.65,1.8)},{passive:false});
+document.getElementById("plus").onclick=()=>cameraZoom=Math.min(1.8,cameraZoom*1.15);
+document.getElementById("minus").onclick=()=>cameraZoom=Math.max(.65,cameraZoom/1.15);
+document.getElementById("home").onclick=()=>{cameraAz=.28;cameraZoom=1;vehicle.position.set(0,0,4);vehicle.rotation.y=Math.PI};
+resize();
 
-// Soft vignette is intentionally minimal; the voxel world remains the focus.
-const clock=new THREE.Clock();
-function updateVillager(n,t){
- const path=n.path,total=n.total,distance=(t*n.speed)%total;
- let remain=distance,seg=0;
- while(seg<path.length-2){
-  const len=Math.hypot(path[seg+1][0]-path[seg][0],path[seg+1][1]-path[seg][1]);
-  if(remain<=len)break;remain-=len;seg++;
- }
- const a=path[seg],c=path[seg+1],len=Math.hypot(c[0]-a[0],c[1]-a[1])||1,u=remain/len;
- n.model.root.position.set(a[0]+(c[0]-a[0])*u,0,a[1]+(c[1]-a[1])*u);
- n.model.root.rotation.y=Math.atan2(c[0]-a[0],c[1]-a[1]);
- const step=Math.sin(t*n.speed*11);
- n.model.legs[0].rotation.x=step*.48;n.model.legs[1].rotation.x=-step*.48;
- n.model.arms[0].rotation.x=-step*.35;n.model.arms[1].rotation.x=step*.35;
- n.model.body.position.y=Math.abs(step)*.035;
-}
+const clock=new THREE.Clock();let steer=0,drive=0;
 function animate(){
- requestAnimationFrame(animate);const t=clock.getElapsedTime();
- villagers.forEach(n=>updateVillager(n,t));
- chickens.forEach((c,i)=>{c.position.x+=Math.sin(t*.55+i*2)*.0009;c.position.z+=Math.cos(t*.48+i)*.0012;c.rotation.y=Math.sin(t*.45+i)*.12;c.children[1].position.y=.32+Math.abs(Math.sin(t*3+i))*.035});
- smoke.forEach(p=>{
-  const q=(t*.20+p.phase)%1;
-  p.g.position.set(p.c.x+Math.sin(t*.8+p.phase*7)*.12,p.c.y+q*1.65,p.c.z+Math.cos(t*.6+p.phase*8)*.10);
-  p.g.scale.setScalar(.65+q*.8);
-  p.g.children.forEach(m=>{m.material.opacity=(1-q)*.48});
- });
- swayObjects.forEach((g,i)=>{g.rotation.z=Math.sin(t*.65+i)*.012;g.rotation.x=Math.cos(t*.55+i)*.009});
- birds.forEach((b,i)=>{b.g.position.set(Math.sin(t*.11+b.phase)*7,8+Math.sin(t*1.3+b.phase)*.12,Math.cos(t*.11+b.phase)*8);b.g.rotation.y=-t*.11;b.g.children[1].scale.y=.5+Math.abs(Math.sin(t*5+b.phase))*.8;b.g.children[2].scale.y=.5+Math.abs(Math.sin(t*5+b.phase+1))*.8});
- renderer.render(scene,camera);
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ let sx=input.x,sy=input.y;
+ if(keys.has("a")||keys.has("arrowleft"))sx-=1;if(keys.has("d")||keys.has("arrowright"))sx+=1;
+ if(keys.has("w")||keys.has("arrowup"))sy-=1;if(keys.has("s")||keys.has("arrowdown"))sy+=1;
+ steer=THREE.MathUtils.damp(steer,THREE.MathUtils.clamp(sx,-1,1),4,dt);
+ drive=THREE.MathUtils.damp(drive,THREE.MathUtils.clamp(-sy,-1,1),4,dt);
+ vehicle.rotation.y+=steer*1.05*dt*(drive<-.1?-1:1);
+ const speed=drive>=0?drive*4.2:drive*2.3;
+ vehicle.position.x+=Math.sin(vehicle.rotation.y)*speed*dt;
+ vehicle.position.z+=Math.cos(vehicle.rotation.y)*speed*dt;
+ vehicle.position.x=THREE.MathUtils.clamp(vehicle.position.x,-23.5,23.5);
+ vehicle.position.z=THREE.MathUtils.clamp(vehicle.position.z,-23.5,23.5);
+ sensor.rotation.y=THREE.MathUtils.euclideanModulo(cameraAz-vehicle.rotation.y+Math.PI*3,Math.PI*2)-Math.PI;
+ reeds.forEach((g,i)=>g.rotation.z=Math.sin(t*1.6+i)*.06);
+ treeGroups.forEach((g,i)=>{g.rotation.z=Math.sin(t*.45+i)*.008;g.rotation.x=Math.cos(t*.4+i)*.006});
+ placeCamera();renderer.render(scene,camera);
 }
 animate();
 </script>
