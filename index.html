@@ -238,7 +238,7 @@ renderer.domElement.addEventListener("pointermove",e=>{
  if(!pointers.has(e.pointerId))return;
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pointers.size>=2&&pinch){const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);cameraZoom=THREE.MathUtils.clamp(pinch.zoom*d/pinch.d,.65,1.8)}
- else if(drag)cameraAz=drag.az+(e.clientX-drag.x)*.006;
+ else if(drag)cameraAz=drag.az-(e.clientX-drag.x)*.006;
 });
 function release(e){pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;if(!pointers.size)drag=null}
 renderer.domElement.addEventListener("pointerup",release);renderer.domElement.addEventListener("pointercancel",release);
@@ -254,8 +254,8 @@ function animate(){
  let sx=input.x,sy=input.y;
  if(keys.has("a")||keys.has("arrowleft"))sx-=1;if(keys.has("d")||keys.has("arrowright"))sx+=1;
  if(keys.has("w")||keys.has("arrowup"))sy-=1;if(keys.has("s")||keys.has("arrowdown"))sy+=1;
- steer=THREE.MathUtils.damp(steer,THREE.MathUtils.clamp(sx,-1,1),4,dt);
- drive=THREE.MathUtils.damp(drive,THREE.MathUtils.clamp(-sy,-1,1),4,dt);
+ steer=THREE.MathUtils.damp(steer,THREE.MathUtils.clamp(-sx,-1,1),4,dt);
+ drive=THREE.MathUtils.damp(drive,THREE.MathUtils.clamp(sy,-1,1),4,dt);
  vehicle.rotation.y+=steer*1.05*dt*(drive<-.1?-1:1);
  const speed=drive>=0?drive*4.2:drive*2.3;
  vehicle.position.x+=Math.sin(vehicle.rotation.y)*speed*dt;
