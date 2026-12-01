@@ -12,8 +12,14 @@
 .brand{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.sub{margin-top:3px;font-size:10px;color:#d0c7a8}
 .tools{position:fixed;z-index:5;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:7px}
 button{width:42px;height:42px;background:#24271cdd;color:#f1ecd9;border:1px solid #eee2c544;border-radius:7px;font-size:20px;touch-action:manipulation}
-#stick{position:fixed;z-index:5;left:max(22px,env(safe-area-inset-left));bottom:max(25px,env(safe-area-inset-bottom));width:142px;height:142px;border:1px solid #e5dfc877;border-radius:50%;background:#24271c99;touch-action:none}
-#knob{position:absolute;left:42px;top:42px;width:56px;height:56px;border-radius:50%;border:1px solid #eee2c588;background:#b3ba9866}
+#steering{position:fixed;z-index:5;left:max(18px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));display:flex;gap:10px}
+#pedals{position:fixed;z-index:5;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));display:flex;align-items:end;gap:8px}
+.control{width:62px;height:66px;border-radius:9px;background:#25291ddd;border:1px solid #e8e0c477;color:#f4f0df;font-size:22px;font-weight:800;touch-action:none;user-select:none}
+#accelerator,#brake{width:66px;height:86px;font-size:10px;letter-spacing:.05em}
+#accelerator{background:#485b38e8}#brake{background:#60433ae8}
+#reverse{position:fixed;z-index:5;right:max(92px,calc(env(safe-area-inset-right) + 92px));bottom:max(116px,calc(env(safe-area-inset-bottom) + 116px));width:62px;height:44px;font-size:10px;font-weight:800}
+#reverse.active{background:#8b6a35;border-color:#f0c56f}
+#info{position:fixed;z-index:3;left:50%;bottom:max(13px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:9px;line-height:1.4;text-align:center;letter-spacing:.05em;color:#f2f0ddcc;pointer-events:none;white-space:nowrap}
 #info{position:fixed;z-index:3;right:max(15px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));font-size:10px;line-height:1.55;text-align:right;letter-spacing:.06em;color:#f2f0ddcc;pointer-events:none}
 @media(max-width:500px){.hud{padding:9px 11px}.tools{gap:5px}button{width:38px;height:38px}#stick{width:132px;height:132px}#knob{left:38px;top:38px}#info{font-size:9px}}
 </style>
@@ -22,8 +28,10 @@ button{width:42px;height:42px;background:#24271cdd;color:#f1ecd9;border:1px soli
 <div id="world" aria-label="Mundo voxel amplo com veículo de reconhecimento controlável"></div>
 <div class="hud"><div class="brand">Memory Line</div><div class="sub">Campo aberto · mundo voxel</div></div>
 <div class="tools"><button id="minus" aria-label="Afastar câmera">−</button><button id="plus" aria-label="Aproximar câmera">+</button><button id="home" aria-label="Recentrar câmera">⌂</button></div>
-<div id="stick" aria-label="Analógico: empurre para dirigir e vire para orientar"><div id="knob"></div></div>
-<div id="info">ANALÓGICO: DIRIGIR E VIRAR<br>ARRASTE: GIRAR CÂMERA</div>
+<div id="steering"><button id="left" class="control" aria-label="Virar à esquerda">◀</button><button id="right" class="control" aria-label="Virar à direita">▶</button></div>
+<button id="reverse" aria-label="Alternar marcha à ré">RÉ</button>
+<div id="pedals"><button id="brake" class="control" aria-label="Freio">FREIO</button><button id="accelerator" class="control" aria-label="Acelerador">ACELERAR</button></div>
+<div id="info">SETAS: DIREÇÃO · RÉ: ALTERNAR MARCHA<br>ARRASTE: OBSERVAR</div>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
@@ -94,26 +102,27 @@ function hill(cx,cz,rings,base){
 hill(-21,-15,5,.15);hill(20,-19,4,.15);hill(19,19,5,.15);hill(-21,18,4,.15);
 
 // Cube-built trees with stepped crowns and block trunks.
-const treeGroups=[];
+const treeBlocks=new VoxelBatch();
 function cube(parent,x,y,z,sx,sy,sz,color,material=null){
  const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material||new THREE.MeshStandardMaterial({color,roughness:1}));
  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
 }
 function tree(x,z,seed){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- for(let y=0;y<5;y++)cube(g,0,.25+y*.5,0,.48,.5,.48,[0x63452d,0x714d31,0x795235][y%3]);
+ 
+ for(let y=0;y<5;y++)addVoxel(treeBlocks,x,.25+y*.5,z,[0x63452d,0x714d31,0x795235][y%3],.48,.5,.48);
  for(let layer=0;layer<5;layer++){
   const r=2.0-layer*.28,yy=2.5+layer*.42;
   for(let ix=-4;ix<=4;ix++)for(let iz=-4;iz<=4;iz++){
    const dx=ix*.42,dz=iz*.42;
    if(Math.max(Math.abs(dx),Math.abs(dz))<r&&noise(ix+seed,iz+layer)>.16)
-    cube(g,dx,yy,dz,.46,.46,.46,[0x42653b,0x4b7140,0x557b43,0x628348][Math.floor(noise(ix+8,iz+seed)*4)]);
+    addVoxel(treeBlocks,x+dx,yy,z+dz,[0x42653b,0x4b7140,0x557b43,0x628348][Math.floor(noise(ix+8,iz+seed)*4)],.46,.46,.46);
   }
  }
- treeGroups.push(g);
+ 
 }
 for(const p of [[-22,-21],[-18,-10],[-23,2],[-20,14],[-12,22],[-9,-22],[-4,22],[4,-22],[10,22],[17,-22],[22,-8],[22,7],[14,15],[8,10],[-10,10],[2,14]])tree(p[0],p[1],p[0]*4+p[1]);
 
+treeBlocks.build(true,true);
 // Low block shrubs, rocks and grass clumps make the larger ground feel populated.
 for(let i=0;i<380;i++){
  const x=-24+noise(i,4)*48,z=-24+noise(7,i)*48;
@@ -202,7 +211,7 @@ cube(mast,0,.44,0,.30,.12,.30,0x849574);
 cube(mast,0,.45,.18,.13,.10,.10,0x9fc2bc);
 
 // Follow camera keeps a high tilted/isometric angle and lets the user orbit.
-let cameraAz=.28,cameraZoom=1;
+let cameraAz=.28,cameraTargetAz=.28,cameraZoom=1;
 const camTarget=new THREE.Vector3();
 function placeCamera(){
  const radius=25,cameraY=23;
@@ -215,56 +224,66 @@ function placeCamera(){
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;placeCamera()}
 addEventListener("resize",resize,{passive:true});
 
-// Touch joystick: Y drives; X steers. Keyboard works on desktop.
-const stick=document.getElementById("stick"),knob=document.getElementById("knob"),input={x:0,y:0};let stickId=null;
-function readStick(e){
- const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,lim=r.width*.34,d=Math.hypot(dx,dy),scale=d>lim?lim/d:1;
- input.x=dx*scale/lim;input.y=dy*scale/lim;knob.style.transform="translate("+dx*scale+"px,"+dy*scale+"px)";
+// Hold controls use acceleration, braking and a latched reverse gear.
+const held={left:false,right:false,accelerator:false,brake:false};
+function bindHold(id,key){
+ const el=document.getElementById(id);
+ el.addEventListener("pointerdown",e=>{e.preventDefault();held[key]=true;el.setPointerCapture(e.pointerId)});
+ const release=e=>{held[key]=false};
+ el.addEventListener("pointerup",release);el.addEventListener("pointercancel",release);el.addEventListener("lostpointercapture",release);
 }
-stick.addEventListener("pointerdown",e=>{e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(e.pointerId);readStick(e)});
-stick.addEventListener("pointermove",e=>{if(e.pointerId===stickId)readStick(e)});
-function endStick(e){if(e.pointerId!==stickId)return;stickId=null;input.x=0;input.y=0;knob.style.transform="translate(0,0)"}
-stick.addEventListener("pointerup",endStick);stick.addEventListener("pointercancel",endStick);
-const keys=new Set();addEventListener("keydown",e=>keys.add(e.key.toLowerCase()));addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));addEventListener("blur",()=>keys.clear());
+bindHold("left","left");bindHold("right","right");bindHold("accelerator","accelerator");bindHold("brake","brake");
+let reverseGear=false;
+document.getElementById("reverse").addEventListener("click",e=>{reverseGear=!reverseGear;e.currentTarget.classList.toggle("active",reverseGear);e.currentTarget.textContent=reverseGear?"RÉ ✓":"RÉ"});
+const keys=new Set();
+addEventListener("keydown",e=>{keys.add(e.key.toLowerCase());if(e.code==="KeyR"&&!e.repeat){reverseGear=!reverseGear;const r=document.getElementById("reverse");r.classList.toggle("active",reverseGear);r.textContent=reverseGear?"RÉ ✓":"RÉ"}});
+addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));addEventListener("blur",()=>keys.clear());
 
 // Drag rotates the view; pinch and wheel zoom. Sensor turns toward the camera.
 let pointers=new Map(),drag=null,pinch=null;
 renderer.domElement.addEventListener("pointerdown",e=>{
  renderer.domElement.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(pointers.size===1)drag={x:e.clientX,az:cameraAz};
+ if(pointers.size===1)drag={x:e.clientX,az:cameraTargetAz};
  if(pointers.size===2){const p=[...pointers.values()];pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),zoom:cameraZoom}}
 });
 renderer.domElement.addEventListener("pointermove",e=>{
  if(!pointers.has(e.pointerId))return;
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pointers.size>=2&&pinch){const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);cameraZoom=THREE.MathUtils.clamp(pinch.zoom*d/pinch.d,.65,1.8)}
- else if(drag)cameraAz=drag.az-(e.clientX-drag.x)*.006;
+ else if(drag)cameraTargetAz=drag.az-(e.clientX-drag.x)*.0022;
 });
 function release(e){pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;if(!pointers.size)drag=null}
 renderer.domElement.addEventListener("pointerup",release);renderer.domElement.addEventListener("pointercancel",release);
 renderer.domElement.addEventListener("wheel",e=>{e.preventDefault();cameraZoom=THREE.MathUtils.clamp(cameraZoom*(e.deltaY<0?1.1:.91),.65,1.8)},{passive:false});
 document.getElementById("plus").onclick=()=>cameraZoom=Math.min(1.8,cameraZoom*1.15);
 document.getElementById("minus").onclick=()=>cameraZoom=Math.max(.65,cameraZoom/1.15);
-document.getElementById("home").onclick=()=>{cameraAz=.28;cameraZoom=1;vehicle.position.set(0,0,4);vehicle.rotation.y=Math.PI};
+document.getElementById("home").onclick=()=>{cameraAz=.28;cameraTargetAz=.28;cameraZoom=1;vehicle.position.set(0,0,4);vehicle.rotation.y=Math.PI;reverseGear=false;document.getElementById("reverse").classList.remove("active");document.getElementById("reverse").textContent="RÉ"};
 resize();
 
-const clock=new THREE.Clock();let steer=0,drive=0;
+const clock=new THREE.Clock();
+let steering=0,currentSpeed=0;
+const dampAngle=(current,targetValue,lambda,dt)=>current+Math.atan2(Math.sin(targetValue-current),Math.cos(targetValue-current))*(1-Math.exp(-lambda*dt));
 function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
- let sx=input.x,sy=input.y;
- if(keys.has("a")||keys.has("arrowleft"))sx-=1;if(keys.has("d")||keys.has("arrowright"))sx+=1;
- if(keys.has("w")||keys.has("arrowup"))sy-=1;if(keys.has("s")||keys.has("arrowdown"))sy+=1;
- steer=THREE.MathUtils.damp(steer,THREE.MathUtils.clamp(-sx,-1,1),4,dt);
- drive=THREE.MathUtils.damp(drive,THREE.MathUtils.clamp(sy,-1,1),4,dt);
- vehicle.rotation.y+=steer*1.05*dt*(drive<-.1?-1:1);
- const speed=drive>=0?drive*4.2:drive*2.3;
- vehicle.position.x+=Math.sin(vehicle.rotation.y)*speed*dt;
- vehicle.position.z+=Math.cos(vehicle.rotation.y)*speed*dt;
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ const left=held.left||keys.has("a")||keys.has("arrowleft");
+ const right=held.right||keys.has("d")||keys.has("arrowright");
+ const accelerating=held.accelerator||keys.has("w")||keys.has("arrowup");
+ const braking=held.brake||keys.has("s")||keys.has("arrowdown");
+ const steerTarget=(right?1:0)-(left?1:0);
+ steering=THREE.MathUtils.damp(steering,steerTarget,3.6,dt);
+ const targetSpeed=accelerating?(reverseGear?-1.55:3.1):0;
+ currentSpeed=THREE.MathUtils.damp(currentSpeed,targetSpeed,braking?5.8:(accelerating?1.45:.72),dt);
+ const turnRate=.25+Math.min(Math.abs(currentSpeed),3.1)*.17;
+ vehicle.rotation.y-=steering*turnRate*dt*(currentSpeed<-.05?-1:1);
+ vehicle.position.x+=Math.sin(vehicle.rotation.y)*currentSpeed*dt;
+ vehicle.position.z+=Math.cos(vehicle.rotation.y)*currentSpeed*dt;
  vehicle.position.x=THREE.MathUtils.clamp(vehicle.position.x,-23.5,23.5);
  vehicle.position.z=THREE.MathUtils.clamp(vehicle.position.z,-23.5,23.5);
- sensor.rotation.y=THREE.MathUtils.euclideanModulo(cameraAz-vehicle.rotation.y+Math.PI*3,Math.PI*2)-Math.PI;
+ const sensorTarget=cameraTargetAz-vehicle.rotation.y;
+ sensor.rotation.y=dampAngle(sensor.rotation.y,sensorTarget,1.45,dt);
+ cameraAz=dampAngle(cameraAz,cameraTargetAz,2.15,dt);
  reeds.forEach((g,i)=>g.rotation.z=Math.sin(t*1.6+i)*.06);
- treeGroups.forEach((g,i)=>{g.rotation.z=Math.sin(t*.45+i)*.008;g.rotation.x=Math.cos(t*.4+i)*.006});
  placeCamera();renderer.render(scene,camera);
 }
 animate();
