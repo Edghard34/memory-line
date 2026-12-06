@@ -99,12 +99,12 @@ function update(dt,t){
  const speed=2.15,tx=(forwardX*(-iy)+rightX*ix)*speed,tz=(forwardZ*(-iy)+rightZ*ix)*speed;
  const blend=1-Math.exp(-11*dt);player.vx+=(tx-player.vx)*blend;player.vz+=(tz-player.vz)*blend;player.x+=player.vx*dt;player.z+=player.vz*dt;
  player.walk=Math.min(1,Math.hypot(player.vx,player.vz)/speed);
- // Bring the body slightly into the view so the camera does not sit inside the torso.
- body.position.set(player.x+forwardX*.18,0,player.z+forwardZ*.18);body.rotation.y=player.yaw;
+ // Keep the body on the character's axis; the camera sits at eye level in front of the chest.
+ body.position.set(player.x,0,player.z);body.rotation.y=player.yaw;
  // Alternating limb swing replaces the old up-and-down hop with a walking gait.
  const stride=t*7.2;
  for(const part of walkParts){const swing=Math.sin(stride+part.phase)*player.walk;part.mesh.rotation.x=part.kind==="leg"?swing*.38:-swing*.20}
- camera.position.set(player.x,1.64+Math.sin(stride*2)*.004*player.walk,player.z);
+ camera.position.set(player.x+forwardX*.16,1.68+Math.sin(stride*2)*.004*player.walk,player.z+forwardZ*.16);
  camera.rotation.set(player.pitch,player.yaw,0,"YXZ");
 }
 let then=performance.now();function frame(now){const dt=Math.min(.04,(now-then)/1000);then=now;update(dt,now/1000);renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
