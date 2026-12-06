@@ -54,6 +54,7 @@ for(const x of [-.76,.76])for(const z of [-2.48,-1.72]){
 
 const roomLight=new THREE.PointLight(0xd2bd91,24,9,2);roomLight.position.set(0,3.7,-2.1);scene.add(roomLight);
 // Stylized, nonfunctional game prop resting on the table.
+const viewSleeveMat=mat(0x514b40),viewHandMat=mat(0x9a765e);
 const worldRifle=new THREE.Group();worldRifle.position.set(0,.98,-2.1);scene.add(worldRifle);
 const propWood=mat(0x594632),propMetal=mat(0x343832);
 function riflePart(parent,geometry,material,pos,scale,rotationY=0){
@@ -71,8 +72,8 @@ const shotFlash=new THREE.Mesh(new THREE.OctahedronGeometry(.12,0),flashMaterial
 shotFlash.position.set(0,.17,-.92);shotFlash.visible=false;viewRifle.add(shotFlash);
 const viewArms=new THREE.Group();camera.add(viewArms);viewArms.visible=false;
 for(const side of [-1,1]){
- const sleeve=new THREE.Mesh(new THREE.BoxGeometry(.17,.16,.62),shirt);sleeve.position.set(side*.24,-.67,-.38);sleeve.rotation.y=side*.18;viewArms.add(sleeve);
- const hand=new THREE.Mesh(new THREE.SphereGeometry(.09,7,5),skin);hand.position.set(side*.075,-.40,-.62);viewArms.add(hand);
+ const sleeve=new THREE.Mesh(new THREE.BoxGeometry(.17,.16,.62),viewSleeveMat);sleeve.position.set(side*.24,-.67,-.38);sleeve.rotation.y=side*.18;viewArms.add(sleeve);
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(.09,7,5),viewHandMat);hand.position.set(side*.075,-.40,-.62);viewArms.add(hand);
 }
 let weaponEquipped=false,pickupProgress=0,firePulse=0;
 const interactButton=document.getElementById("interact"),fireButton=document.getElementById("fire");
