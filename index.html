@@ -66,14 +66,14 @@ riflePart(worldRifle,new THREE.BoxGeometry(1,1,1),propMetal,[0,.13,-.04],[.17,.1
 riflePart(worldRifle,new THREE.BoxGeometry(1,1,1),propMetal,[0,.17,-.52],[.055,.055,.70]);
 riflePart(worldRifle,new THREE.BoxGeometry(1,1,1),propWood,[0,.045,.12],[.07,.10,.28]);
 const viewRifle=worldRifle.clone(true);camera.add(viewRifle);viewRifle.visible=false;
-viewRifle.position.set(.28,-.7,-.58);
+viewRifle.position.set(.18,-.25,-.56);viewRifle.rotation.y=.30;
 const flashMaterial=new THREE.MeshBasicMaterial({color:0xffd278});
-const shotFlash=new THREE.Mesh(new THREE.OctahedronGeometry(.12,0),flashMaterial);
+const shotFlash=new THREE.Mesh(new THREE.OctahedronGeometry(.19,0),flashMaterial);
 shotFlash.position.set(0,.17,-.92);shotFlash.visible=false;viewRifle.add(shotFlash);
 const viewArms=new THREE.Group();camera.add(viewArms);viewArms.visible=false;
 for(const side of [-1,1]){
- const sleeve=new THREE.Mesh(new THREE.BoxGeometry(.17,.16,.62),viewSleeveMat);sleeve.position.set(side*.24,-.67,-.38);sleeve.rotation.y=side*.18;viewArms.add(sleeve);
- const hand=new THREE.Mesh(new THREE.SphereGeometry(.09,7,5),viewHandMat);hand.position.set(side*.075,-.40,-.62);viewArms.add(hand);
+ const sleeve=new THREE.Mesh(new THREE.BoxGeometry(.17,.16,.62),viewSleeveMat);sleeve.position.set(side*.22,-.29,-.46);sleeve.rotation.y=side*.18;viewArms.add(sleeve);
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(.09,7,5),viewHandMat);hand.position.set(side*.075,-.22,-.58);viewArms.add(hand);
 }
 let weaponEquipped=false,pickupProgress=0,firePulse=0;
 const interactButton=document.getElementById("interact"),fireButton=document.getElementById("fire");
@@ -169,8 +169,8 @@ function update(dt,t){
  camera.rotation.set(player.pitch+Math.sin(stride*2)*.012*player.walk,player.viewYaw,bodyRoll,"YXZ");
  if(weaponEquipped){
   const eased=1-Math.pow(1-pickupProgress,3);
-  viewRifle.position.set(.28,-.7+eased*.32,-.58-eased*.08+firePulse*.18);
-  viewRifle.rotation.set(eased*.02,eased*-.06,0);
+  viewRifle.position.set(.18,-.58+eased*.33,-.64+eased*.08+firePulse*.16);
+  viewRifle.rotation.set(eased*.02+firePulse*.22,.30+eased*-.06,0);
   viewArms.position.y=-firePulse*.08;
  }
 }
