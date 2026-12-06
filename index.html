@@ -102,7 +102,7 @@ function update(dt,t){
  body.position.set(player.x,0,player.z);body.rotation.y=player.yaw;
  // Alternating limb swing replaces the old up-and-down hop with a walking gait.
  const stride=t*7.2;
- for(const part of walkParts){const swing=Math.sin(stride+part.phase)*player.walk;if(part.kind==="leg")part.mesh.rotation.x=swing*.38;else if(part.kind==="arm")part.mesh.rotation.x=swing*.72;else part.mesh.rotation.x=(.08+Math.max(0,swing)*.28)*player.walk}
+ for(const part of walkParts){const swing=Math.sin(stride+part.phase)*player.walk;if(part.kind==="leg")part.mesh.rotation.x=swing*.38;else if(part.kind==="arm")part.mesh.rotation.x=swing*.12;else part.mesh.rotation.x=(.025+Math.max(0,swing)*.08)*player.walk}
  camera.position.set(player.x+forwardX*.16,1.68+Math.sin(stride*2)*.004*player.walk,player.z+forwardZ*.16);
  camera.rotation.set(player.pitch,player.yaw,0,"YXZ");
 }
