@@ -99,7 +99,6 @@ function update(dt,t){
  const speed=2.15,tx=(forwardX*(-iy)+rightX*ix)*speed,tz=(forwardZ*(-iy)+rightZ*ix)*speed;
  const blend=1-Math.exp(-11*dt);player.vx+=(tx-player.vx)*blend;player.vz+=(tz-player.vz)*blend;player.x+=player.vx*dt;player.z+=player.vz*dt;
  player.walk=Math.min(1,Math.hypot(player.vx,player.vz)/speed);
- const forwardX=-Math.sin(player.yaw),forwardZ=-Math.cos(player.yaw);
  // Bring the body slightly into the view so the camera does not sit inside the torso.
  body.position.set(player.x+forwardX*.18,0,player.z+forwardZ*.18);body.rotation.y=player.yaw;
  // Alternating limb swing replaces the old up-and-down hop with a walking gait.
