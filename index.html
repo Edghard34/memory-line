@@ -33,6 +33,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const root=document.getElementById("view");
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x11120f);scene.fog=new THREE.Fog(0x11120f,18,36);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,130);camera.rotation.order="YXZ";
+scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"high-performance",alpha:false});
 renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
 renderer.domElement.style.width="100%";renderer.domElement.style.height="100%";root.appendChild(renderer.domElement);
