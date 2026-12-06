@@ -3,290 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#68774f">
-<title>Memory Line — Campo Voxel</title>
+<meta name="theme-color" content="#161b19">
+<title>Memory Line — Sobrevivência</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#7c8963;color:#f1ecd9;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
-#world{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
-.hud{position:fixed;z-index:3;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));padding:10px 13px;background:#24271cdd;border:1px solid #eee2c544;border-radius:7px;box-shadow:0 5px 18px #12150e44;pointer-events:none}
-.brand{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.sub{margin-top:3px;font-size:10px;color:#d0c7a8}
-.tools{position:fixed;z-index:5;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:7px}
-button{width:42px;height:42px;background:#24271cdd;color:#f1ecd9;border:1px solid #eee2c544;border-radius:7px;font-size:20px;touch-action:manipulation}
-#steering{position:fixed;z-index:5;left:max(18px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));display:flex;gap:10px}
-#pedals{position:fixed;z-index:5;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));display:flex;align-items:end;gap:8px}
-.control{width:62px;height:66px;border-radius:9px;background:#25291ddd;border:1px solid #e8e0c477;color:#f4f0df;font-size:22px;font-weight:800;touch-action:none;user-select:none}
-#accelerator,#brake{width:66px;height:86px;font-size:10px;letter-spacing:.05em}
-#accelerator{background:#485b38e8}#brake{background:#60433ae8}
-#reverse{position:fixed;z-index:5;right:max(92px,calc(env(safe-area-inset-right) + 92px));bottom:max(116px,calc(env(safe-area-inset-bottom) + 116px));width:62px;height:44px;font-size:10px;font-weight:800}
-#reverse.active{background:#8b6a35;border-color:#f0c56f}
-#info{position:fixed;z-index:3;left:50%;bottom:max(13px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:9px;line-height:1.4;text-align:center;letter-spacing:.05em;color:#f2f0ddcc;pointer-events:none;white-space:nowrap}
-#info{position:fixed;z-index:3;right:max(15px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));font-size:10px;line-height:1.55;text-align:right;letter-spacing:.06em;color:#f2f0ddcc;pointer-events:none}
-@media(max-width:500px){.hud{padding:9px 11px}.tools{gap:5px}button{width:38px;height:38px}#stick{width:132px;height:132px}#knob{left:38px;top:38px}#info{font-size:9px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#171c19;color:#e8e7da;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none;user-select:none}
+#view{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+.hud{position:fixed;z-index:4;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));padding:9px 12px;background:#111612bc;border:1px solid #d8d9c424;border-radius:5px;pointer-events:none}
+.brand{font-size:10px;letter-spacing:.19em;font-weight:800}.small{font-size:9px;color:#a7ad9e;margin-top:3px;letter-spacing:.08em}
+#hint{position:fixed;z-index:4;right:14px;top:max(16px,env(safe-area-inset-top));font-size:9px;line-height:1.5;color:#d9ddcead;text-align:right;pointer-events:none}
+#stick{position:fixed;z-index:5;left:max(20px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:132px;height:132px;border:1px solid #eef1dd55;border-radius:50%;background:#18211c99;touch-action:none}
+#knob{position:absolute;left:41px;top:41px;width:50px;height:50px;border-radius:50%;background:#c8c9b8b8;border:1px solid #fff9;box-shadow:0 2px 9px #0007}
+#look{position:fixed;z-index:2;inset:0 0 0 165px;touch-action:none}
+#cross{position:fixed;z-index:3;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#e9e7d9a8;box-shadow:0 0 3px #10130f;pointer-events:none}
+#shade{position:fixed;z-index:2;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 48%,#070b0bb0 100%)}
+@media(max-width:500px){#stick{width:120px;height:120px}#knob{left:36px;top:36px}#look{left:145px}}
 </style>
 </head>
 <body>
-<div id="world" aria-label="Mundo voxel amplo com veículo de reconhecimento controlável"></div>
-<div class="hud"><div class="brand">Memory Line</div><div class="sub">Campo aberto · mundo voxel</div></div>
-<div class="tools"><button id="minus" aria-label="Afastar câmera">−</button><button id="plus" aria-label="Aproximar câmera">+</button><button id="home" aria-label="Recentrar câmera">⌂</button></div>
-<div id="steering"><button id="left" class="control" aria-label="Virar à esquerda">◀</button><button id="right" class="control" aria-label="Virar à direita">▶</button></div>
-<button id="reverse" aria-label="Alternar marcha à ré">RÉ</button>
-<div id="pedals"><button id="brake" class="control" aria-label="Freio">FREIO</button><button id="accelerator" class="control" aria-label="Acelerador">ACELERAR</button></div>
-<div id="info">SETAS: DIREÇÃO · RÉ: ALTERNAR MARCHA<br>ARRASTE: OBSERVAR</div>
+<div id="view"></div><div id="shade"></div><div id="look"></div><div id="cross"></div>
+<div class="hud"><div class="brand">MEMORY LINE</div><div class="small">MATA · PROTÓTIPO DE MOVIMENTO</div></div>
+<div id="hint">ARRASTE PARA OLHAR<br>ANALÓGICO PARA ANDAR</div>
+<div id="stick"><div id="knob"></div></div>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-
-const mount=document.getElementById("world"),scene=new THREE.Scene();
-scene.background=new THREE.Color(0xa6ae83);scene.fog=new THREE.Fog(0xa6ae83,55,105);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"high-performance"});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(innerWidth,innerHeight);
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
-const camera=new THREE.OrthographicCamera(-16,16,32,-32,.1,180);scene.add(camera);
-scene.add(new THREE.HemisphereLight(0xffedc8,0x59684a,1.6));
-const sun=new THREE.DirectionalLight(0xffe2ac,2.25);sun.position.set(-22,35,18);sun.castShadow=true;
-sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-32;sun.shadow.camera.right=32;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.bias=-.0004;scene.add(sun);
-const fill=new THREE.DirectionalLight(0xd8e7ff,.55);fill.position.set(18,18,-20);scene.add(fill);
-
-class VoxelBatch{
- constructor(){this.items=[]}
- add(x,y,z,sx,sy,sz,color){this.items.push([x,y,z,sx,sy,sz,color])}
- build(cast=false,receive=true){
-  if(!this.items.length)return;
-  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),this.items.length),o=new THREE.Object3D();
-  for(let i=0;i<this.items.length;i++){const q=this.items[i];o.position.set(q[0],q[1],q[2]);o.scale.set(q[3],q[4],q[5]);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,new THREE.Color(q[6]))}
-  mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=cast;mesh.receiveShadow=receive;scene.add(mesh);return mesh;
- }
+const root=document.getElementById("view");
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x849087);scene.fog=new THREE.FogExp2(0x79877e,.027);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,130);camera.rotation.order="YXZ";
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"high-performance",alpha:false});
+renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+renderer.domElement.style.width="100%";renderer.domElement.style.height="100%";root.appendChild(renderer.domElement);
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const w=Math.max(240,Math.floor(innerWidth/3)),h=Math.max(160,Math.floor(innerHeight/3));renderer.setSize(w,h,false)}
+addEventListener("resize",resize);resize();
+scene.add(new THREE.HemisphereLight(0xcbd5ca,0x30392f,2.05));
+const sun=new THREE.DirectionalLight(0xe4dfc7,2.25);sun.position.set(-12,24,8);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xa9bbc0,.7);fill.position.set(15,8,-14);scene.add(fill);
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness,flatShading:true});
+const groundMat=mat(0x535b43), dirtMat=mat(0x625743), leafMats=[mat(0x36483c),mat(0x415348),mat(0x4d5e4d),mat(0x596752)];
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.04;ground.receiveShadow=true;scene.add(ground);
+function rand(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+// Winding dirt trail, with gently broken edges.
+for(let i=0;i<42;i++){const z=13-i*.72,x=Math.sin(i*.105)*2.0;const m=new THREE.Mesh(new THREE.CircleGeometry(1.45+rand(i)*.32,7),dirtMat);m.rotation.x=-Math.PI/2;m.scale.y=.48;m.position.set(x,-.012,z);scene.add(m)}
+// Faceted, irregular trees and brush. All geometry is newly built for this prototype.
+function tree(x,z,s,n){
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.32*s,2.7*s,6),mat(0x514738));trunk.position.set(x,1.32*s,z);scene.add(trunk);
+ const branches=new THREE.Mesh(new THREE.ConeGeometry(.42*s,1.65*s,5),mat(0x554a39));branches.position.set(x+.22*s,2.55*s,z);branches.rotation.z=.13;scene.add(branches);
+ for(let j=0;j<3;j++){const r=(1.15-j*.17)*s;const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),leafMats[(n+j)%leafMats.length]);crown.position.set(x+Math.sin(n+j)*.22*s,(3.35+j*.43)*s,z+Math.cos(n*2+j)*.18*s);crown.scale.set(1,.82,1);scene.add(crown)}
 }
-const ground=new VoxelBatch(),nature=new VoxelBatch(),step=.5;
-const noise=(x,z)=>{const n=Math.sin(x*127.1+z*311.7+71.3)*43758.5453;return n-Math.floor(n)};
-function addVoxel(batch,x,y,z,color,sx=step,sy=step,sz=step){batch.add(x,y,z,sx,sy,sz,color)}
-const greens=[0x71834e,0x788953,0x657b48,0x829056,0x6b804a,0x75844e,0x687b49];
-const browns=[0x947548,0x9d8050,0x876b42,0xa58a57];
-for(let iz=0;iz<104;iz++)for(let ix=0;ix<104;ix++){
- const x=-25.75+ix*step,z=-25.75+iz*step;
- const roadX=3.8*Math.sin(z*.075)+1.5*Math.sin(z*.19);
- const path=Math.abs(x-roadX)<1.15||(Math.abs(z+5)<.9&&x>-8&&x<7);
- const stream=Math.abs(x+16.5)<.85&&z>-23&&z<23;
- const plaza=Math.abs(x)<2.1&&Math.abs(z)<2.1;
- const c=stream?[0x59878a,0x649598,0x6b9b9d][Math.floor(noise(ix,iz)*3)]:path||plaza?browns[Math.floor(noise(ix+7,iz)*browns.length)]:greens[Math.floor(noise(ix,iz+9)*greens.length)];
- addVoxel(ground,x,-.18,z,c,.5,.36,.5);
-}
-// Voxel banks and stepping slabs follow the creek.
-for(let z=-23;z<=23;z+=.5){
- for(const s of [-1,1]){
-  addVoxel(nature,-16.5+s*1.0,.12,z,0x8b7954,.3,.24,.5);
-  addVoxel(nature,-16.5+s*1.35,.08,z,0x6e8050,.35,.16,.5);
- }
-}
-for(let i=0;i<7;i++)addVoxel(nature,-18.1+i*.5,.19,0,0x80623e,.46,.18,2.0);
-
-// A wide, uneven voxel ridge bounds the view without enclosing the map.
-for(let x=-25;x<=25;x+=.5){
- const h=1.2+Math.floor(noise(x,11)*5)*.5;
- for(let y=.25;y<h;y+=.5){addVoxel(nature,x,y,-25.5,0x596c43,.5,.5,.5);addVoxel(nature,x,y,25.5,0x596c43,.5,.5,.5)}
-}
-for(let z=-25;z<=25;z+=.5){
- const h=1.0+Math.floor(noise(19,z)*5)*.5;
- for(let y=.25;y<h;y+=.5){addVoxel(nature,-25.5,y,z,0x596c43,.5,.5,.5);addVoxel(nature,25.5,y,z,0x596c43,.5,.5,.5)}
-}
-// Hills are stair-stepped layers of cubes.
-function hill(cx,cz,rings,base){
- for(let layer=0;layer<rings;layer++){
-  const radius=(rings-layer)*.5;
-  for(let x=-radius;x<=radius;x+=.5)for(let z=-radius;z<=radius;z+=.5){
-   if(Math.max(Math.abs(x),Math.abs(z))>radius-.1)continue;
-   addVoxel(nature,cx+x,base+layer*.5,cz+z,[0x657749,0x71824a,0x7a884c][layer%3],.5,.5,.5);
-  }
- }
-}
-hill(-21,-15,5,.15);hill(20,-19,4,.15);hill(19,19,5,.15);hill(-21,18,4,.15);
-
-// Cube-built trees with stepped crowns and block trunks.
-const treeBlocks=new VoxelBatch();
-function cube(parent,x,y,z,sx,sy,sz,color,material=null){
- const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material||new THREE.MeshStandardMaterial({color,roughness:1}));
- m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
-}
-function tree(x,z,seed){
- 
- for(let y=0;y<5;y++)addVoxel(treeBlocks,x,.25+y*.5,z,[0x63452d,0x714d31,0x795235][y%3],.48,.5,.48);
- for(let layer=0;layer<5;layer++){
-  const r=2.0-layer*.28,yy=2.5+layer*.42;
-  for(let ix=-4;ix<=4;ix++)for(let iz=-4;iz<=4;iz++){
-   const dx=ix*.42,dz=iz*.42;
-   if(Math.max(Math.abs(dx),Math.abs(dz))<r&&noise(ix+seed,iz+layer)>.16)
-    addVoxel(treeBlocks,x+dx,yy,z+dz,[0x42653b,0x4b7140,0x557b43,0x628348][Math.floor(noise(ix+8,iz+seed)*4)],.46,.46,.46);
-  }
- }
- 
-}
-for(const p of [[-22,-21],[-18,-10],[-23,2],[-20,14],[-12,22],[-9,-22],[-4,22],[4,-22],[10,22],[17,-22],[22,-8],[22,7],[14,15],[8,10],[-10,10],[2,14]])tree(p[0],p[1],p[0]*4+p[1]);
-
-treeBlocks.build(true,true);
-// Low block shrubs, rocks and grass clumps make the larger ground feel populated.
-for(let i=0;i<380;i++){
- const x=-24+noise(i,4)*48,z=-24+noise(7,i)*48;
- if(Math.abs(x)<5&&Math.abs(z)<6)continue;
- if(Math.abs(x+16.5)<2&&Math.abs(z)<23)continue;
- const r=noise(i*2,9);
- if(r<.52){
-  addVoxel(nature,x,.14,z,greens[Math.floor(r*greens.length)],.16,.28,.16);
-  addVoxel(nature,x+.12,.25,z+.08,0x91a151,.12,.20,.12);
- }else if(r<.82)addVoxel(nature,x,.12,z,0x777760,.25,.22,.25);
- else{
-  addVoxel(nature,x,.11,z,0x986b49,.12,.22,.12);
-  addVoxel(nature,x,.23,z,0xc19b61,.21,.08,.21);
- }
-}
-ground.build(false,true);nature.build(true,true);
-
-// A few voxel reeds sway beside the creek.
-const reeds=[];
-for(let i=0;i<55;i++){
- const x=-18+noise(i,4)*3,z=-22+noise(i,2)*44;
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- cube(g,0,.23,0,.11,.46,.11,0x687b42);
- cube(g,.09,.47,0,.11,.24,.11,0x8d9c4b);
- reeds.push(g);
-}
-
-// The controllable tracked reconnaissance vehicle, entirely block-built.
-// Its rotating upper unit is a camera/sensor module, with no cannon or firing system.
-const vehicle=new THREE.Group();scene.add(vehicle);vehicle.position.set(0,0,4);vehicle.rotation.y=Math.PI;
-const hull=new THREE.Group();vehicle.add(hull);
-const greenA=0x536346,greenB=0x65734c,greenC=0x74805a,metal=0x343a35,edge=0x41483f;
-cube(hull,0,.68,0,2.9,.72,4.25,greenA);
-cube(hull,0,1.10,-.18,2.55,.42,3.58,greenB);
-cube(hull,0,1.35,.72,2.18,.20,1.24,greenC);
-for(let side of [-1,1]){
- cube(hull,side*1.50,.35,0,.42,.86,4.45,metal);
- cube(hull,side*1.52,.32,0,.47,.40,3.90,edge);
- // Individual square tread links around the track loop.
- for(let i=0;i<13;i++){
-  const z=-1.86+i*.31;
-  cube(hull,side*1.54,.87,z,.42,.24,.28,(i%3===0?0x55584e:0x464b43));
-  cube(hull,side*1.54,-.05,z,.42,.20,.28,(i%3===0?0x55584e:0x464b43));
- }
- for(let i=0;i<4;i++){
-  const z=-1.38+i*.92;
-  cube(hull,side*1.77,.40,z,.12,.48,.48,0x77745d);
-  cube(hull,side*1.84,.40,z,.06,.20,.20,0xa4976f);
- }
- for(let end of [-1,1])for(let j=0;j<3;j++){
-  cube(hull,side*1.53,.20+j*.24,end*1.98,.42,.20,.25,0x4a4e45);
- }
-}
-// Rear deck, voxel vents, headlights, hatches and side panels.
-for(let i=0;i<6;i++)cube(hull,-.72+i*.29,1.34,-1.12,.17,.06,.54,0x3e473a);
-for(let side of [-1,1]){
- cube(hull,side*1.31,.96,1.70,.20,.20,.22,0xc4a35f);
- cube(hull,side*1.33,.90,-1.78,.18,.16,.20,0x9b4d37);
- for(let i=0;i<4;i++)cube(hull,side*1.30,.93,-.92+i*.42,.14,.12,.26,[0x786846,0x8c7750,0x594d37,0x86754c][i]);
-}
-// Rotating armored observation module. Its glass blocks point toward camera direction.
-const sensor=new THREE.Group();hull.add(sensor);sensor.position.set(0,1.52,-.18);
-cube(sensor,0,.18,0,1.72,.62,1.65,0x596848);
-cube(sensor,0,.52,-.10,1.42,.16,1.32,0x6f7a55);
+for(let i=0;i<62;i++){let z=rand(i+3)*58-31;let x=rand(i+140)*30-15;if(Math.abs(x-Math.sin((13-z)*.15)*2)<3)x+=x>0?4:-4;tree(x,z,.75+rand(i+79)*.8,i%4)}
+const bushGeo=new THREE.IcosahedronGeometry(.48,0);
+for(let i=0;i<90;i++){let x=rand(i+512)*27-13.5,z=rand(i+812)*48-24;if(Math.abs(x)<2.4)continue;let b=new THREE.Mesh(bushGeo,leafMats[i%4]);b.position.set(x,.25+rand(i+32)*.22,z);b.scale.set(1.3,.72,.9);scene.add(b)}
+// Original first-person body: shaped torso, shoulders, articulated-looking arms and legs.
+const body=new THREE.Group();scene.add(body);
+function piece(g,m,p,scale){const o=new THREE.Mesh(g,m);o.position.set(...p);if(scale)o.scale.set(...scale);body.add(o);return o}
+const shirt=mat(0x514b40),shirtLight=mat(0x69604f),pants=mat(0x343b3a),pantsLight=mat(0x444a46),skin=mat(0x9a765e),boot=mat(0x302d28),strap=mat(0x292e2d);
+const capsule=(r,len,m,p,sc)=>piece(new THREE.CapsuleGeometry(r,len,4,7),m,p,sc);
+capsule(.235,.48,shirt,[0,1.04,-.015],[1.05,1,.72]); // chest, tapered by rounded shoulders
+piece(new THREE.SphereGeometry(.29,8,6),shirt,[0,1.34,-.01],[1,.62,.72]);
+piece(new THREE.BoxGeometry(.075,.58,.055),strap,[-.12,1.11,-.245]);
+piece(new THREE.BoxGeometry(.045,.045,.022),shirtLight,[-.12,1.27,-.281]);
+piece(new THREE.BoxGeometry(.045,.045,.022),shirtLight,[-.12,1.12,-.281]);
+piece(new THREE.BoxGeometry(.045,.045,.022),shirtLight,[-.12,.97,-.281]);
 for(const side of [-1,1]){
- cube(sensor,side*.88,.15,0,.22,.44,1.40,0x48543f);
- cube(sensor,side*.95,.22,.48,.10,.20,.32,0xb7a675);
+ capsule(.105,.34,shirt,[side*.285,1.19,-.01],[1,1,.92]);
+ capsule(.083,.28,shirt,[side*.36,.91,-.105],[1,1,.92]);
+ capsule(.062,.20,skin,[side*.38,.72,-.20],[1,1,.9]);
+ // Hands have palm and four short fingers: recognizable human silhouette.
+ piece(new THREE.SphereGeometry(.075,7,5),skin,[side*.38,.64,-.24],[.82,1,.62]);
+ for(let f=0;f<3;f++)piece(new THREE.CapsuleGeometry(.018,.09,2,5),skin,[side*(.335+f*.045),.57,-.28],[1,1,.8]);
+ capsule(.105,.31,pants,[side*.125,.55,.015],[.9,1,.95]);
+ capsule(.085,.25,pantsLight,[side*.13,.28,-.015],[1,1,1]);
+ piece(new THREE.SphereGeometry(.115,7,5),boot,[side*.13,.105,-.10],[.9,.52,1.55]);
+ piece(new THREE.BoxGeometry(.07,.07,.012),shirtLight,[side*.13,.78,-.265]);
 }
-// Observation glass and voxel periscope cap.
-cube(sensor,-.30,.18,.84,.38,.22,.08,0x8bb0a5);
-cube(sensor,.30,.18,.84,.38,.22,.08,0x8bb0a5);
-cube(sensor,0,.72,-.22,.36,.25,.38,0x3d493b);
-cube(sensor,0,.88,-.22,.20,.08,.22,0xd1bd77);
-// Top access hatch and block handles.
-cube(sensor,-.43,.70,-.18,.46,.10,.52,0x4f5e45);
-cube(sensor,-.43,.78,-.18,.18,.08,.12,0x958b65);
-cube(sensor,.52,.61,-.53,.16,.16,.16,0xc8ae6e);
-// Small marker lamps.
-for(const side of [-1,1])cube(hull,side*.96,1.42,1.52,.18,.10,.12,0xf0cc70);
-
-// Rotating block mast is only an observation device.
-const mast=new THREE.Group();sensor.add(mast);mast.position.set(0,.95,-.22);
-cube(mast,0,.08,0,.22,.16,.22,0x333d35);
-cube(mast,0,.28,0,.18,.22,.18,0xa9b69a);
-cube(mast,0,.44,0,.30,.12,.30,0x849574);
-cube(mast,0,.45,.18,.13,.10,.10,0x9fc2bc);
-
-// Follow camera keeps a high tilted/isometric angle and lets the user orbit.
-let cameraAz=.28,cameraTargetAz=.28,cameraZoom=1;
-const camTarget=new THREE.Vector3();
-function placeCamera(){
- const radius=25,cameraY=23;
- camTarget.set(vehicle.position.x,.4,vehicle.position.z);
- camera.position.set(vehicle.position.x+Math.sin(cameraAz)*radius,vehicle.position.y+cameraY,vehicle.position.z+Math.cos(cameraAz)*radius);
- camera.lookAt(camTarget);
- const h=30/cameraZoom,w=h*camera.aspect;
- camera.left=-w/2;camera.right=w/2;camera.top=h/2;camera.bottom=-h/2;camera.updateProjectionMatrix();
+piece(new THREE.CylinderGeometry(.24,.20,.12,8),pants,[0,.76,.015]);
+const player={x:0,z:7,yaw:0,pitch:-.02,vx:0,vz:0,walk:0};
+const stick=document.getElementById("stick"),knob=document.getElementById("knob"),look=document.getElementById("look");
+let axisX=0,axisY=0,stickId=null,lookId=null,lastX=0,lastY=0;
+function setKnob(x,y){const max=37,d=Math.hypot(x,y);if(d>max){x*=max/d;y*=max/d}knob.style.transform="translate("+x+"px,"+y+"px)";axisX=x/max;axisY=y/max}
+stick.addEventListener("pointerdown",e=>{e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(e.pointerId);const r=stick.getBoundingClientRect();setKnob(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)});
+stick.addEventListener("pointermove",e=>{if(e.pointerId!==stickId)return;const r=stick.getBoundingClientRect();setKnob(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)});
+function releaseStick(e){if(e.pointerId===stickId){stickId=null;axisX=axisY=0;knob.style.transform="translate(0,0)"}}
+stick.addEventListener("pointerup",releaseStick);stick.addEventListener("pointercancel",releaseStick);
+look.addEventListener("pointerdown",e=>{lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;look.setPointerCapture(e.pointerId)});
+look.addEventListener("pointermove",e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;player.yaw-=dx*.004;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*.004,-1.38,.88)});
+function releaseLook(e){if(e.pointerId===lookId)lookId=null}
+look.addEventListener("pointerup",releaseLook);look.addEventListener("pointercancel",releaseLook);
+const keys={};addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true});addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
+function update(dt,t){
+ let ix=axisX,iy=axisY;
+ if(keys.a||keys.arrowleft)ix-=1;if(keys.d||keys.arrowright)ix+=1;if(keys.w||keys.arrowup)iy-=1;if(keys.s||keys.arrowdown)iy+=1;
+ const mag=Math.hypot(ix,iy);if(mag>1){ix/=mag;iy/=mag}
+ const forwardX=-Math.sin(player.yaw),forwardZ=-Math.cos(player.yaw),rightX=Math.cos(player.yaw),rightZ=-Math.sin(player.yaw);
+ const speed=2.15,tx=(forwardX*(-iy)+rightX*ix)*speed,tz=(forwardZ*(-iy)+rightZ*ix)*speed;
+ const blend=1-Math.exp(-11*dt);player.vx+=(tx-player.vx)*blend;player.vz+=(tz-player.vz)*blend;player.x+=player.vx*dt;player.z+=player.vz*dt;
+ player.walk=Math.min(1,Math.hypot(player.vx,player.vz)/speed);
+ body.position.set(player.x,Math.abs(Math.sin(t*8))*player.walk*.025,player.z);body.rotation.y=player.yaw;
+ // Camera bob supplies a subtle walking rhythm; body parts keep stable proportions.
+ camera.position.set(player.x,1.64+Math.sin(t*8)*.018*player.walk,player.z);
+ camera.rotation.set(player.pitch,player.yaw,0,"YXZ");
 }
-function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;placeCamera()}
-addEventListener("resize",resize,{passive:true});
-
-// Hold controls use acceleration, braking and a latched reverse gear.
-const held={left:false,right:false,accelerator:false,brake:false};
-function bindHold(id,key){
- const el=document.getElementById(id);
- el.addEventListener("pointerdown",e=>{e.preventDefault();held[key]=true;el.setPointerCapture(e.pointerId)});
- const release=e=>{held[key]=false};
- el.addEventListener("pointerup",release);el.addEventListener("pointercancel",release);el.addEventListener("lostpointercapture",release);
-}
-bindHold("left","left");bindHold("right","right");bindHold("accelerator","accelerator");bindHold("brake","brake");
-let reverseGear=false;
-document.getElementById("reverse").addEventListener("click",e=>{reverseGear=!reverseGear;e.currentTarget.classList.toggle("active",reverseGear);e.currentTarget.textContent=reverseGear?"RÉ ✓":"RÉ"});
-const keys=new Set();
-addEventListener("keydown",e=>{keys.add(e.key.toLowerCase());if(e.code==="KeyR"&&!e.repeat){reverseGear=!reverseGear;const r=document.getElementById("reverse");r.classList.toggle("active",reverseGear);r.textContent=reverseGear?"RÉ ✓":"RÉ"}});
-addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));addEventListener("blur",()=>keys.clear());
-
-// Drag rotates the view; pinch and wheel zoom. Sensor turns toward the camera.
-let pointers=new Map(),drag=null,pinch=null;
-renderer.domElement.addEventListener("pointerdown",e=>{
- renderer.domElement.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(pointers.size===1)drag={x:e.clientX,az:cameraTargetAz};
- if(pointers.size===2){const p=[...pointers.values()];pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),zoom:cameraZoom}}
-});
-renderer.domElement.addEventListener("pointermove",e=>{
- if(!pointers.has(e.pointerId))return;
- pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(pointers.size>=2&&pinch){const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);cameraZoom=THREE.MathUtils.clamp(pinch.zoom*d/pinch.d,.65,1.8)}
- else if(drag)cameraTargetAz=drag.az-(e.clientX-drag.x)*.0022;
-});
-function release(e){pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;if(!pointers.size)drag=null}
-renderer.domElement.addEventListener("pointerup",release);renderer.domElement.addEventListener("pointercancel",release);
-renderer.domElement.addEventListener("wheel",e=>{e.preventDefault();cameraZoom=THREE.MathUtils.clamp(cameraZoom*(e.deltaY<0?1.1:.91),.65,1.8)},{passive:false});
-document.getElementById("plus").onclick=()=>cameraZoom=Math.min(1.8,cameraZoom*1.15);
-document.getElementById("minus").onclick=()=>cameraZoom=Math.max(.65,cameraZoom/1.15);
-document.getElementById("home").onclick=()=>{cameraAz=.28;cameraTargetAz=.28;cameraZoom=1;vehicle.position.set(0,0,4);vehicle.rotation.y=Math.PI;reverseGear=false;document.getElementById("reverse").classList.remove("active");document.getElementById("reverse").textContent="RÉ"};
-resize();
-
-const clock=new THREE.Clock();
-let steering=0,currentSpeed=0;
-const dampAngle=(current,targetValue,lambda,dt)=>current+Math.atan2(Math.sin(targetValue-current),Math.cos(targetValue-current))*(1-Math.exp(-lambda*dt));
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
- const left=held.left||keys.has("a")||keys.has("arrowleft");
- const right=held.right||keys.has("d")||keys.has("arrowright");
- const accelerating=held.accelerator||keys.has("w")||keys.has("arrowup");
- const braking=held.brake||keys.has("s")||keys.has("arrowdown");
- const steerTarget=(right?1:0)-(left?1:0);
- steering=THREE.MathUtils.damp(steering,steerTarget,3.6,dt);
- const targetSpeed=accelerating?(reverseGear?-1.55:3.1):0;
- currentSpeed=THREE.MathUtils.damp(currentSpeed,targetSpeed,braking?5.8:(accelerating?1.45:.72),dt);
- const turnRate=.25+Math.min(Math.abs(currentSpeed),3.1)*.17;
- vehicle.rotation.y-=steering*turnRate*dt*(currentSpeed<-.05?-1:1);
- vehicle.position.x+=Math.sin(vehicle.rotation.y)*currentSpeed*dt;
- vehicle.position.z+=Math.cos(vehicle.rotation.y)*currentSpeed*dt;
- vehicle.position.x=THREE.MathUtils.clamp(vehicle.position.x,-23.5,23.5);
- vehicle.position.z=THREE.MathUtils.clamp(vehicle.position.z,-23.5,23.5);
- const sensorTarget=cameraTargetAz-vehicle.rotation.y;
- sensor.rotation.y=dampAngle(sensor.rotation.y,sensorTarget,1.45,dt);
- cameraAz=dampAngle(cameraAz,cameraTargetAz,2.15,dt);
- reeds.forEach((g,i)=>g.rotation.z=Math.sin(t*1.6+i)*.06);
- placeCamera();renderer.render(scene,camera);
-}
-animate();
+let then=performance.now();function frame(now){const dt=Math.min(.04,(now-then)/1000);then=now;update(dt,now/1000);renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
 </script>
 </body>
 </html>
