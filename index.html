@@ -54,24 +54,23 @@ const bushGeo=new THREE.IcosahedronGeometry(.48,0);
 for(let i=0;i<90;i++){let x=rand(i+512)*27-13.5,z=rand(i+812)*48-24;if(Math.abs(x)<2.4)continue;let b=new THREE.Mesh(bushGeo,leafMats[i%4]);b.position.set(x,.25+rand(i+32)*.22,z);b.scale.set(1.3,.72,.9);scene.add(b)}
 // Original first-person body: shaped torso, shoulders, articulated-looking arms and legs.
 const body=new THREE.Group();scene.add(body);
-function piece(g,m,p,scale){const o=new THREE.Mesh(g,m);o.position.set(...p);if(scale)o.scale.set(...scale);body.add(o);return o}
-const shirt=mat(0x514b40),shirtLight=mat(0x69604f),pants=mat(0x343b3a),pantsLight=mat(0x444a46),skin=mat(0x9a765e),boot=mat(0x302d28),strap=mat(0x292e2d);
-const capsule=(r,len,m,p,sc)=>piece(new THREE.CapsuleGeometry(r,len,4,7),m,p,sc);
+function piece(g,m,p,scale,parent=body){const o=new THREE.Mesh(g,m);o.position.set(...p);if(scale)o.scale.set(...scale);parent.add(o);return o}
+const shirt=mat(0x514b40),shirtLight=mat(0x69604f),pants=mat(0x343b3a),pantsLight=mat(0x444a46),skin=mat(0x9a765e),boot=mat(0x302d28);
+const capsule=(r,len,m,p,sc,parent=body)=>piece(new THREE.CapsuleGeometry(r,len,4,7),m,p,sc,parent);
 const walkParts=[];
 capsule(.235,.48,shirt,[0,1.04,-.015],[1.05,1,.72]); // chest, tapered by rounded shoulders
 piece(new THREE.SphereGeometry(.29,8,6),shirt,[0,1.34,-.01],[1,.62,.72]);
-piece(new THREE.BoxGeometry(.075,.58,.055),strap,[-.12,1.11,-.245]);
-piece(new THREE.BoxGeometry(.045,.045,.022),shirtLight,[-.12,1.27,-.281]);
-piece(new THREE.BoxGeometry(.045,.045,.022),shirtLight,[-.12,1.12,-.281]);
-piece(new THREE.BoxGeometry(.045,.045,.022),shirtLight,[-.12,.97,-.281]);
 for(const side of [-1,1]){
  const phase=side<0?0:Math.PI;
- const upperArm=capsule(.105,.34,shirt,[side*.285,1.19,-.01],[1,1,.92]);walkParts.push({mesh:upperArm,kind:"arm",phase});
- const lowerArm=capsule(.083,.28,shirt,[side*.36,.91,-.105],[1,1,.92]);walkParts.push({mesh:lowerArm,kind:"arm",phase});
- const wrist=capsule(.062,.20,skin,[side*.38,.72,-.20],[1,1,.9]);walkParts.push({mesh:wrist,kind:"arm",phase});
- // Hands have palm and four short fingers: recognizable human silhouette.
- const hand=piece(new THREE.SphereGeometry(.075,7,5),skin,[side*.38,.64,-.24],[.82,1,.62]);walkParts.push({mesh:hand,kind:"arm",phase});
- for(let f=0;f<3;f++)piece(new THREE.CapsuleGeometry(.018,.09,2,5),skin,[side*(.335+f*.045),.57,-.28],[1,1,.8]);
+ const shoulder=new THREE.Group();shoulder.position.set(side*.275,1.31,-.005);body.add(shoulder);
+ walkParts.push({mesh:shoulder,kind:"arm",phase});
+ capsule(.105,.32,shirt,[side*.035,-.17,0],[1,1,.92],shoulder);
+ const elbow=new THREE.Group();elbow.position.set(side*.075,-.34,-.025);shoulder.add(elbow);
+ walkParts.push({mesh:elbow,kind:"elbow",phase});
+ capsule(.083,.25,shirt,[side*.01,-.13,-.035],[1,1,.92],elbow);
+ capsule(.062,.16,skin,[side*.012,-.31,-.07],[1,1,.9],elbow);
+ piece(new THREE.SphereGeometry(.075,7,5),skin,[side*.015,-.38,-.105],[.82,1,.62],elbow);
+ for(let f=0;f<4;f++)piece(new THREE.CapsuleGeometry(.016,.075,2,5),skin,[side*(-.035+f*.025),-.445,-.13],[1,1,.8],elbow);
  const thigh=capsule(.105,.31,pants,[side*.125,.55,.015],[.9,1,.95]);walkParts.push({mesh:thigh,kind:"leg",phase});
  const shin=capsule(.085,.25,pantsLight,[side*.13,.28,-.015],[1,1,1]);walkParts.push({mesh:shin,kind:"leg",phase});
  const shoe=piece(new THREE.SphereGeometry(.115,7,5),boot,[side*.13,.105,-.10],[.9,.52,1.55]);walkParts.push({mesh:shoe,kind:"leg",phase});
@@ -103,7 +102,7 @@ function update(dt,t){
  body.position.set(player.x,0,player.z);body.rotation.y=player.yaw;
  // Alternating limb swing replaces the old up-and-down hop with a walking gait.
  const stride=t*7.2;
- for(const part of walkParts){const swing=Math.sin(stride+part.phase)*player.walk;part.mesh.rotation.x=part.kind==="leg"?swing*.38:-swing*.20}
+ for(const part of walkParts){const swing=Math.sin(stride+part.phase)*player.walk;if(part.kind==="leg")part.mesh.rotation.x=swing*.38;else if(part.kind==="arm")part.mesh.rotation.x=swing*.72;else part.mesh.rotation.x=(.08+Math.max(0,swing)*.28)*player.walk}
  camera.position.set(player.x+forwardX*.16,1.68+Math.sin(stride*2)*.004*player.walk,player.z+forwardZ*.16);
  camera.rotation.set(player.pitch,player.yaw,0,"YXZ");
 }
