@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#161b19">
 <title>Memory Line — Sobrevivência</title>
 <style>
+#interact,#fire{display:none;position:fixed;z-index:6;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:13px 22px;border:1px solid #e7d7ad88;border-radius:6px;background:#26241de8;color:#f4edda;font-weight:800;font-size:12px;letter-spacing:.12em;touch-action:manipulation}
+#fire{left:auto;right:max(22px,env(safe-area-inset-right));transform:none;background:#4b2c24eb}
+
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#171c19;color:#e8e7da;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none;user-select:none}
 #view{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
 .hud{position:fixed;z-index:4;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));padding:9px 12px;background:#111612bc;border:1px solid #d8d9c424;border-radius:5px;pointer-events:none}
@@ -24,6 +27,7 @@
 <div class="hud"><div class="brand">MEMORY LINE</div><div class="small">MATA · PROTÓTIPO DE MOVIMENTO</div></div>
 <div id="hint">ARRASTE PARA OLHAR<br>ANALÓGICO PARA ANDAR</div>
 <div id="stick"><div id="knob"></div></div>
+<button id="interact">PEGAR</button><button id="fire">ATIRAR</button>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const root=document.getElementById("view");
@@ -47,18 +51,52 @@ const tableTop=new THREE.Mesh(new THREE.BoxGeometry(1.8,.14,1.05),tableMat);tabl
 for(const x of [-.76,.76])for(const z of [-2.48,-1.72]){
  const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.82,.12),legMat);leg.position.set(x,.43,z);scene.add(leg);
 }
+
 const roomLight=new THREE.PointLight(0xd2bd91,24,9,2);roomLight.position.set(0,3.7,-2.1);scene.add(roomLight);
+// Stylized, nonfunctional game prop resting on the table.
+const worldRifle=new THREE.Group();worldRifle.position.set(0,.98,-2.1);scene.add(worldRifle);
+const propWood=mat(0x594632),propMetal=mat(0x343832);
+function riflePart(parent,geometry,material,pos,scale,rotationY=0){
+ const mesh=new THREE.Mesh(geometry,material);mesh.position.set(...pos);mesh.scale.set(...scale);mesh.rotation.y=rotationY;parent.add(mesh);return mesh;
+}
+riflePart(worldRifle,new THREE.BoxGeometry(1,1,1),propWood,[0,.09,.37],[.16,.15,.48]);
+riflePart(worldRifle,new THREE.BoxGeometry(1,1,1),propWood,[0,.09,-.32],[.12,.11,.39]);
+riflePart(worldRifle,new THREE.BoxGeometry(1,1,1),propMetal,[0,.13,-.04],[.17,.14,.32]);
+riflePart(worldRifle,new THREE.BoxGeometry(1,1,1),propMetal,[0,.17,-.52],[.055,.055,.70]);
+riflePart(worldRifle,new THREE.BoxGeometry(1,1,1),propWood,[0,.045,.12],[.07,.10,.28]);
+const viewRifle=worldRifle.clone(true);camera.add(viewRifle);viewRifle.visible=false;
+viewRifle.position.set(.28,-.7,-.58);
+const flashMaterial=new THREE.MeshBasicMaterial({color:0xffd278});
+const shotFlash=new THREE.Mesh(new THREE.OctahedronGeometry(.12,0),flashMaterial);
+shotFlash.position.set(0,.17,-.92);shotFlash.visible=false;viewRifle.add(shotFlash);
+const viewArms=new THREE.Group();camera.add(viewArms);viewArms.visible=false;
+for(const side of [-1,1]){
+ const sleeve=new THREE.Mesh(new THREE.BoxGeometry(.17,.16,.62),shirt);sleeve.position.set(side*.24,-.67,-.38);sleeve.rotation.y=side*.18;viewArms.add(sleeve);
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(.09,7,5),skin);hand.position.set(side*.075,-.40,-.62);viewArms.add(hand);
+}
+let weaponEquipped=false,pickupProgress=0,firePulse=0;
+const interactButton=document.getElementById("interact"),fireButton=document.getElementById("fire");
+interactButton.addEventListener("click",()=>{
+ if(weaponEquipped)return;
+ weaponEquipped=true;worldRifle.visible=false;viewRifle.visible=true;viewArms.visible=true;
+ pickupProgress=0;interactButton.style.display="none";fireButton.style.display="block";
+ for(const shoulder of shoulderGroups)shoulder.visible=false;
+});
+fireButton.addEventListener("click",()=>{if(weaponEquipped)firePulse=.12});
+
 // Original first-person body: shaped torso, shoulders, articulated-looking arms and legs.
 const body=new THREE.Group();scene.add(body);
 function piece(g,m,p,scale,parent=body){const o=new THREE.Mesh(g,m);o.position.set(...p);if(scale)o.scale.set(...scale);parent.add(o);return o}
 const shirt=mat(0x514b40),shirtLight=mat(0x69604f),pants=mat(0x343b3a),pantsLight=mat(0x444a46),skin=mat(0x9a765e),boot=mat(0x302d28);
 const capsule=(r,len,m,p,sc,parent=body)=>piece(new THREE.CapsuleGeometry(r,len,4,7),m,p,sc,parent);
 const walkParts=[];
+const shoulderGroups=[];
 capsule(.235,.48,shirt,[0,1.04,-.015],[1.05,1,.72]); // chest, tapered by rounded shoulders
 piece(new THREE.SphereGeometry(.29,8,6),shirt,[0,1.34,-.01],[1,.62,.72]);
 for(const side of [-1,1]){
  const phase=side<0?0:Math.PI;
  const shoulder=new THREE.Group();shoulder.position.set(side*.275,1.31,-.005);body.add(shoulder);
+ shoulderGroups.push(shoulder);
  walkParts.push({mesh:shoulder,kind:"arm",phase});
  capsule(.105,.32,shirt,[side*.035,-.17,0],[1,1,.92],shoulder);
  const elbow=new THREE.Group();elbow.position.set(side*.075,-.34,-.025);shoulder.add(elbow);
@@ -95,6 +133,11 @@ function update(dt,t){
  const blend=1-Math.exp(-11*dt);player.vx+=(tx-player.vx)*blend;player.vz+=(tz-player.vz)*blend;player.x=THREE.MathUtils.clamp(player.x+player.vx*dt,-8.35,8.35);
  player.z=THREE.MathUtils.clamp(player.z+player.vz*dt,-12.35,12.35);
  player.walk=Math.min(1,Math.hypot(player.vx,player.vz)/speed);
+ const nearTable=Math.hypot(player.x,player.z+2.1)<1.65;
+ if(!weaponEquipped)interactButton.style.display=nearTable?"block":"none";
+ if(weaponEquipped&&pickupProgress<1)pickupProgress=Math.min(1,pickupProgress+dt/0.55);
+ firePulse=Math.max(0,firePulse-dt);
+ shotFlash.visible=firePulse>0;
  // Body follows movement, while the head/camera can only turn naturally relative to the torso.
  body.position.set(player.x,0,player.z);
  // Backward input moves the body backward; it never triggers a full body turn.
@@ -123,6 +166,12 @@ function update(dt,t){
  camera.position.z+=(eyeZ-camera.position.z)*follow;
  const bodyRoll=-ix*.035*player.walk+Math.sin(stride)*.012*player.walk;
  camera.rotation.set(player.pitch+Math.sin(stride*2)*.012*player.walk,player.viewYaw,bodyRoll,"YXZ");
+ if(weaponEquipped){
+  const eased=1-Math.pow(1-pickupProgress,3);
+  viewRifle.position.set(.28,-.7+eased*.32,-.58-eased*.08+firePulse*.18);
+  viewRifle.rotation.set(eased*.02,eased*-.06,0);
+  viewArms.position.y=-firePulse*.08;
+ }
 }
 let then=performance.now();function frame(now){const dt=Math.min(.04,(now-then)/1000);then=now;update(dt,now/1000);renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
 </script>
