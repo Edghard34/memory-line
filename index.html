@@ -43,11 +43,11 @@ const ceiling=new THREE.Mesh(new THREE.BoxGeometry(18,.2,26),wallMat);ceiling.po
 for(const [x,y,z,w,h,d] of [[0,2.4,-13,18,5,.2],[0,2.4,13,18,5,.2],[-9,2.4,0,.2,5,26],[9,2.4,0,.2,5,26]]){
  const wall=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);wall.position.set(x,y,z);scene.add(wall);
 }
-const tableTop=new THREE.Mesh(new THREE.BoxGeometry(1.8,.14,1.05),tableMat);tableTop.position.set(0,.88,2.1);scene.add(tableTop);
-for(const x of [-.76,.76])for(const z of [1.72,2.48]){
+const tableTop=new THREE.Mesh(new THREE.BoxGeometry(1.8,.14,1.05),tableMat);tableTop.position.set(0,.88,-2.1);scene.add(tableTop);
+for(const x of [-.76,.76])for(const z of [-2.48,-1.72]){
  const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.82,.12),legMat);leg.position.set(x,.43,z);scene.add(leg);
 }
-const roomLight=new THREE.PointLight(0xd2bd91,24,9,2);roomLight.position.set(0,3.7,1.4);scene.add(roomLight);
+const roomLight=new THREE.PointLight(0xd2bd91,24,9,2);roomLight.position.set(0,3.7,-2.1);scene.add(roomLight);
 // Original first-person body: shaped torso, shoulders, articulated-looking arms and legs.
 const body=new THREE.Group();scene.add(body);
 function piece(g,m,p,scale,parent=body){const o=new THREE.Mesh(g,m);o.position.set(...p);if(scale)o.scale.set(...scale);parent.add(o);return o}
